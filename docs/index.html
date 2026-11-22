@@ -1,0 +1,2936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interpretable Speech Front-Ends in a Fixed Conformer — Project Plan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Standalone browser theme tokens (light & dark) for docs/index.html */
+    :root {
+      color-scheme: light;
+      --background: #f8fafc;
+      --content: #f1f5f9;
+      --card: #ffffff;
+      --sidebar: #f1f5f9;
+      --border: #cbd5e1;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --placeholder: #94a3b8;
+      --code-foreground: #7c3aed;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #1e293b;
+      --accent: #7c3aed;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #059669;
+      --chart-3: #d97706;
+      --chart-4: #dc2626;
+      --chart-5: #7c3aed;
+      --chart-6: #0891b2;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+    }
+    html.dark {
+      color-scheme: dark;
+      --background: #0b1120;
+      --content: #111827;
+      --card: #162033;
+      --sidebar: #0f172a;
+      --border: #2b3a55;
+      --card-border: #1e293b;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --code-foreground: #c4b5fd;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --accent: #a855f7;
+      --link: #60a5fa;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-1: #60a5fa;
+      --chart-2: #34d399;
+      --chart-3: #fbbf24;
+      --chart-4: #f87171;
+      --chart-5: #a78bfa;
+      --chart-6: #22d3ee;
+    }
+
+    /* Clean equation typography without external CDN dependencies */
+    .math-box {
+      font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+      font-size: 0.98rem;
+      line-height: 1.65;
+      overflow-x: auto;
+    }
+    .math-inline {
+      font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+      font-style: italic;
+      padding: 0 0.1rem;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.2rem;
+      font-size: 0.88em;
+      line-height: 1.15;
+    }
+    .frac > span:first-child {
+      border-bottom: 1px solid currentColor;
+      padding: 0 0.25rem 0.08rem;
+    }
+    .frac > span:last-child {
+      padding: 0.08rem 0.25rem 0;
+    }
+
+    /* Native details/summary disclosure styling */
+    details > summary {
+      list-style: none;
+      cursor: pointer;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    details > summary .chev {
+      transition: transform 0.18s ease;
+      display: inline-block;
+    }
+    details[open] > summary .chev {
+      transform: rotate(90deg);
+    }
+
+    .thin-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 999px;
+    }
+    .canvas-frame {
+      width: 100%;
+      display: block;
+    }
+
+    /* Offline-safe fallback essentials if Tailwind CDN is unavailable */
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      margin: 0;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium">
+              Speech Processing • Project Living Document
+            </span>
+            <span class="px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">
+              GSC v2 (35- &amp; 12-Class)
+            </span>
+            <span class="px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">
+              MacBook Pro M5 Max (48 GB)
+            </span>
+            <button id="btn-theme-toggle" type="button" class="px-2.5 py-0.5 rounded-full border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:opacity-80 cursor-pointer">
+              Toggle Theme
+            </button>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">
+            Interpretable Speech Front-Ends in a Fixed Conformer
+          </h1>
+          <p class="text-sm text-[var(--muted-foreground)] max-w-3xl">
+            Controlled evaluation of whether learnable raw-waveform bandpass filters (SincNet) outperform fixed classical auditory filterbanks (Log-Mel) when the downstream neural classifier is held strictly constant—bracketed by classical GMM-HMMs and foundation-model ASR (Whisper-tiny).
+          </p>
+        </div>
+
+        <!-- Deadlines & Live Progress -->
+        <div class="grid grid-cols-3 gap-2.5 shrink-0 text-xs">
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">Presentation + Demo</div>
+            <div class="text-sm font-bold text-[var(--foreground)] mt-0.5">Thu, Dec 3</div>
+            <div id="countdown-pres" class="text-[var(--warning)] font-medium mt-0.5">11 days left</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">Final Report Due</div>
+            <div class="text-sm font-bold text-[var(--foreground)] mt-0.5">Thu, Dec 10</div>
+            <div id="countdown-report" class="text-[var(--primary)] font-medium mt-0.5">18 days left</div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2">
+            <div class="text-[var(--muted-foreground)]">Checklist Progress</div>
+            <div id="header-progress-text" class="text-sm font-bold text-[var(--success)] mt-0.5">0%</div>
+            <div class="w-full h-1.5 rounded-full bg-[var(--border)] mt-1.5 overflow-hidden">
+              <div id="header-progress-bar" class="h-full bg-[var(--success)] transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Tab Bar (Unnumbered) -->
+      <nav role="tablist" aria-label="Project sections" id="main-tablist"
+           class="flex items-center gap-1.5 overflow-x-auto thin-scroll pt-3 border-t border-[var(--card-border)]">
+        <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview"
+                class="main-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors">
+          Overview
+        </button>
+        <button type="button" role="tab" id="tab-dataset" aria-controls="panel-dataset" aria-selected="false" data-tab="dataset"
+                class="main-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors">
+          Dataset
+        </button>
+        <button type="button" role="tab" id="tab-dsp" aria-controls="panel-dsp" aria-selected="false" data-tab="dsp"
+                class="main-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors">
+          Speech DSP
+        </button>
+        <button type="button" role="tab" id="tab-experiments" aria-controls="panel-experiments" aria-selected="false" data-tab="experiments"
+                class="main-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors">
+          Experiments
+        </button>
+        <button type="button" role="tab" id="tab-demo" aria-controls="panel-demo" aria-selected="false" data-tab="demo"
+                class="main-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors">
+          Demo
+        </button>
+        <button type="button" role="tab" id="tab-schedule" aria-controls="panel-schedule" aria-selected="false" data-tab="schedule"
+                class="main-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors">
+          Schedule
+        </button>
+      </nav>
+    </header>
+
+    <!-- ==================== TAB: OVERVIEW ==================== -->
+    <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" class="main-panel space-y-5">
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">Core Research Question</div>
+        <blockquote class="text-base sm:text-lg font-medium text-[var(--foreground)] border-l-4 border-[var(--primary)] pl-4 py-0.5">
+          When the task, dataset, and downstream neural classifier are held strictly constant, do learnable raw-waveform bandpass filters (SincNet) genuinely outperform fixed auditory DSP (Log-Mel)—particularly under additive noise and fine phonetic contrasts—or does classical speech signal processing remain difficult to surpass?
+        </blockquote>
+        <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
+          Speech recognition pipelines split into two stages: an <strong>acoustic front-end</strong> (converting raw air-pressure samples into frequency-structured representations) and a <strong>classifier back-end</strong> (mapping temporal frames to spoken words). Because prior studies often change both stages simultaneously, isolating front-end gains is difficult. This study locks a compact 4-layer <strong>Conformer</strong> (~364k parameters) in place while swapping only the front-end, framed by classical statistical modeling (GMM-HMM) on one end and pretrained ASR (Whisper-tiny) on the other.
+        </p>
+      </div>
+
+      <!-- Four-Architecture Lineup -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-[var(--foreground)]">Four-Architecture Lineup</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Models 2 and 3 form the controlled front-end comparison; Models 1 and 4 establish classical and foundation-model reference bounds.</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] w-fit">
+            Task: 1.0 s Keyword Spotting (KWS)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">Model 1</span>
+              <span class="text-xs text-[var(--muted-foreground)]">CPU • Classical</span>
+            </div>
+            <h3 class="text-sm font-bold text-[var(--foreground)]">MFCC + GMM-HMM</h3>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <strong>Front-end:</strong> 39-dim MFCC (static + Δ + ΔΔ) with CMVN.<br/>
+              <strong>Classifier:</strong> 35 left-to-right word HMMs (+ silence HMM) with GMM emissions.
+            </p>
+            <div class="pt-2 border-t border-[var(--card-border)] text-xs text-[var(--foreground)]">
+              <strong>Role:</strong> Classical generative baseline anchoring cepstral features and explicit state alignment.
+            </div>
+          </div>
+
+          <div class="rounded-lg border-2 border-[var(--primary)] bg-[var(--content)] p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]">Model 2 • A</span>
+              <span class="text-xs text-[var(--primary)] font-medium">Fixed DSP</span>
+            </div>
+            <h3 class="text-sm font-bold text-[var(--foreground)]">Mel-Conformer</h3>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <strong>Front-end:</strong> Fixed 80-bin Log-Mel filterbank (25 ms window, 10 ms hop → 100 Hz).<br/>
+              <strong>Classifier:</strong> 4-layer Conformer (<em>d</em>=80, ~364k params).
+            </p>
+            <div class="pt-2 border-t border-[var(--card-border)] text-xs text-[var(--foreground)]">
+              <strong>Role:</strong> Primary fixed-DSP neural benchmark using standard auditory frequency spacing.
+            </div>
+          </div>
+
+          <div class="rounded-lg border-2 border-[var(--accent)] bg-[var(--content)] p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[var(--accent)] text-[var(--primary-foreground)]">Model 3 • B</span>
+              <span class="text-xs text-[var(--accent)] font-medium">Learnable DSP</span>
+            </div>
+            <h3 class="text-sm font-bold text-[var(--foreground)]">SincNet-Conformer</h3>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <strong>Front-end:</strong> 80 parameterized sinc bandpass filters (<em>K</em>=401, 160 learnable cutoffs) + power→AvgPool→log.<br/>
+              <strong>Classifier:</strong> <em>Identical</em> 4-layer Conformer (~364k params).
+            </p>
+            <div class="pt-2 border-t border-[var(--card-border)] text-xs text-[var(--foreground)]">
+              <strong>Role:</strong> Isolates whether gradient descent shifts cutoff frequencies away from Mel (plus Linear-init ablation).
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">Model 4</span>
+              <span class="text-xs text-[var(--muted-foreground)]">Pretrained • 39M</span>
+            </div>
+            <h3 class="text-sm font-bold text-[var(--foreground)]">Whisper-tiny</h3>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <strong>Front-end:</strong> 80-bin Log-Mel (30 s padded).<br/>
+              <strong>Modes:</strong> (a) Zero-shot transcript matching &amp; (b) Frozen encoder (first 50 active frames) + linear head.
+            </p>
+            <div class="pt-2 border-t border-[var(--card-border)] text-xs text-[var(--foreground)]">
+              <strong>Role:</strong> Contrasts foundation ASR cascades against compact direct Speech-to-Class models.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Evidence Pillars + Experimental Design Controls -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <h2 class="text-base font-bold text-[var(--foreground)]">Evaluation Dimensions</h2>
+          <ul class="space-y-2.5 text-sm text-[var(--muted-foreground)]">
+            <li class="flex gap-2.5">
+              <span class="font-mono text-xs px-2 py-0.5 h-fit rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">D1</span>
+              <span><strong class="text-[var(--foreground)]">Accuracy &amp; Noise Robustness:</strong> Clean test accuracy, additive noise degradation curves from 20 dB down to −5 dB (in-domain and unseen noise), and minimal-pair errors (<code class="text-[var(--code-foreground)]">"tree"</code> vs. <code class="text-[var(--code-foreground)]">"three"</code>).</span>
+            </li>
+            <li class="flex gap-2.5">
+              <span class="font-mono text-xs px-2 py-0.5 h-fit rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">D2</span>
+              <span><strong class="text-[var(--foreground)]">Interpretability &amp; Probing:</strong> Quantifying SincNet filter drift via Jensen-Shannon Distance (JSD) and probing Conformer layers (Conv vs. Self-Attention) against MFCC, PLP, LPCC, Word ID, and Speaker ID.</span>
+            </li>
+            <li class="flex gap-2.5">
+              <span class="font-mono text-xs px-2 py-0.5 h-fit rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">D3</span>
+              <span><strong class="text-[var(--foreground)]">On-Device Latency &amp; Live Demo (Dec 3):</strong> Concurrent 4-model inference on live microphone and replayed noisy clips, exposing millisecond latency alongside Mel vs. SincNet activation heatmaps.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <h2 class="text-base font-bold text-[var(--foreground)]">Key Experimental Controls</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Methodology safeguards ensuring observed differences trace cleanly to the acoustic front-end.</p>
+          <div class="space-y-2 text-xs">
+            <details class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3">
+              <summary class="font-semibold text-[var(--foreground)] flex items-center gap-2">
+                <span class="chev">▸</span> Primary Benchmark = 35-Class (12-Class Clean Anchor)
+              </summary>
+              <p class="mt-2 text-[var(--muted-foreground)] leading-relaxed">
+                In 12-class GSC v2, both <code class="text-[var(--code-foreground)]">"tree"</code> and <code class="text-[var(--code-foreground)]">"three"</code> map into the catch-all <code class="text-[var(--code-foreground)]">"unknown"</code> class. Running full SNR sweeps, minimal-pair analyses, probing, and the live demo on <strong>35-class</strong> prevents rejection-bucket confounds, while a clean 12-class table anchors against Warden, BC-ResNet, and KWT.
+              </p>
+            </details>
+            <details class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3">
+              <summary class="font-semibold text-[var(--foreground)] flex items-center gap-2">
+                <span class="chev">▸</span> Front-End DSP Parity (Mel vs. SincNet)
+              </summary>
+              <p class="mt-2 text-[var(--muted-foreground)] leading-relaxed">
+                Both front-ends match a <strong>25 ms</strong> analysis window (400-sample STFT / <em>K</em>=401 sinc kernel), aligned frame padding (exact 101 centered or 98 unpadded frames at 10 ms hop), and identical <code class="text-[var(--code-foreground)]">power → AvgPool → log</code> dynamic range compression. Exact <code class="text-[var(--code-foreground)]">stride=1</code> avoids high-frequency aliasing, cutoff frequencies use <code class="text-[var(--code-foreground)]">weight_decay=0</code>, and a <strong>Linear-init</strong> ablation distinguishes auditory optimality from filter stagnation.
+              </p>
+            </details>
+            <details class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3">
+              <summary class="font-semibold text-[var(--foreground)] flex items-center gap-2">
+                <span class="chev">▸</span> Noise Separation, Probing Split &amp; Whisper Frame Slicing
+              </summary>
+              <p class="mt-2 text-[var(--muted-foreground)] leading-relaxed">
+                Noise files are strictly partitioned across train/test plus unseen DEMAND/MUSAN recordings; probing separates continuous DSP targets (CCA on MFCC/PLP/LPCC) from discrete targets (linear probes + control-task selectivity on Word ID vs. Speaker ID); Whisper's linear head slices only the active <strong>first 50 frames (1.0 s)</strong> of the 30 s padded encoder output.
+              </p>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <!-- Course Topic Mapping -->
+      <details class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5">
+        <summary class="text-sm font-bold text-[var(--foreground)] flex items-center gap-2">
+          <span class="chev">▸</span> Alignment with Speech Processing Course Topics
+        </summary>
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)]">Overview &amp; PCM</div>
+            <p class="text-[var(--muted-foreground)] mt-1">16 kHz, 16-bit PCM sets an 8 kHz Nyquist limit—retaining vowel formants (0.3–3.5 kHz) and fricative energy (4–8 kHz).</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)]">Differential Coding</div>
+            <p class="text-[var(--muted-foreground)] mt-1">First-order finite differences motivate pre-emphasis (<span class="math-inline">y[n] = x[n] − 0.97x[n−1]</span>) to flatten glottal spectral roll-off.</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)]">Short-Time Processing</div>
+            <p class="text-[var(--muted-foreground)] mt-1">25 ms quasi-stationary frames at 10 ms hop (100 Hz) connect classical STFT framing with SincNet's 401-tap bandpass filters.</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)]">Linear Prediction (LPC)</div>
+            <p class="text-[var(--muted-foreground)] mt-1">All-pole vocal-tract modeling provides LPCC probing targets in Experiment 3 to test whether Conformer layers encode formants.</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)]">Cepstrum, MFCC &amp; PLP</div>
+            <p class="text-[var(--muted-foreground)] mt-1">Source–filter separation via log-spectrum + DCT (MFCC) and Bark-warped all-pole modeling (PLP) anchor Model 1 and probing.</p>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)]">HMM &amp; GMM</div>
+            <p class="text-[var(--muted-foreground)] mt-1">Left-to-right word HMMs with GMM emissions illustrate how convolutions and self-attention replace explicit frame-to-state alignment.</p>
+          </div>
+        </div>
+      </details>
+
+      <!-- Key References -->
+      <details class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 text-xs">
+        <summary class="text-sm font-bold text-[var(--foreground)] flex items-center gap-2">
+          <span class="chev">▸</span> Key Literature &amp; References
+        </summary>
+        <div class="mt-4 overflow-x-auto thin-scroll">
+          <table class="w-full text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-4 font-semibold">Project Component</th>
+                <th class="py-2 pr-4 font-semibold">Key Papers</th>
+                <th class="py-2 font-semibold">Relevance</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)] text-[var(--muted-foreground)]">
+              <tr>
+                <td class="py-2 pr-4 font-medium text-[var(--foreground)]">Dataset &amp; KWS Backbones</td>
+                <td class="py-2 pr-4">Warden (2018); Gulati et al. (2020); Berg et al. (2021); Kim et al. (2021)</td>
+                <td class="py-2">Defines GSC v2 speaker-disjoint splits, Conformer blocks, and KWT/BC-ResNet accuracy ceilings.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-medium text-[var(--foreground)]">Learnable Filterbanks &amp; Stagnation</td>
+                <td class="py-2 pr-4">Ravanelli &amp; Bengio (2018); Zeghidour et al. (2021); Anderson, Kinnunen, &amp; Harte (2023)</td>
+                <td class="py-2">Details SincNet and LEAF architectures, scientific isolation trade-offs, and JSD filterbank stagnation checks.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-medium text-[var(--foreground)]">Probing &amp; Similarity Critique</td>
+                <td class="py-2 pr-4">Pasad, Chou, &amp; Livescu (2021); Hewitt &amp; Liang (2019); Davari et al. (2023)</td>
+                <td class="py-2">Justifies layer-wise CCA/PWCCA and control-task selectivity over high-capacity MLPs or linear CKA.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-medium text-[var(--foreground)]">Classical DSP, Noise &amp; ASR Cascades</td>
+                <td class="py-2 pr-4">Hermansky (1990); Fendji et al. (2021); Radford et al. (2023)</td>
+                <td class="py-2">Grounds PLP/HMM-GMM baselines, noise robustness evaluation, and Whisper-tiny cascade comparisons.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== TAB: DATASET ==================== -->
+    <section id="panel-dataset" role="tabpanel" aria-labelledby="tab-dataset" class="main-panel hidden space-y-5">
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">Total Utterances</div>
+          <div class="text-xl font-bold text-[var(--foreground)] mt-1">105,829</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">2,618 crowdsourced speakers</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">Audio Format</div>
+          <div class="text-xl font-bold text-[var(--foreground)] mt-1">16 kHz PCM</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Mono, 16-bit • 8 kHz Nyquist</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">Standard Clip Length</div>
+          <div class="text-xl font-bold text-[var(--foreground)] mt-1">1.0 second</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">16,000 samples (zero-padded if shorter)</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">Memory Footprint</div>
+          <div class="text-xl font-bold text-[var(--foreground)] mt-1">~6.77 GB</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Float32 RAM cache (3.39 GB int16; fits inside 48 GB)</div>
+        </div>
+      </div>
+
+      <!-- Interactive 12-Class vs 35-Class Explorer -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[var(--foreground)]">Class Protocol Explorer: 35-Class vs. 12-Class</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Compare how the 12-class protocol collapses 25 words—including <code class="text-[var(--code-foreground)]">"tree"</code> and <code class="text-[var(--code-foreground)]">"three"</code>—into a single <code class="text-[var(--code-foreground)]">"unknown"</code> class.</p>
+          </div>
+          <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-1 text-xs shrink-0">
+            <button type="button" id="btn-proto-35" class="px-3 py-1.5 rounded-md font-medium transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]">
+              35-Class (Primary)
+            </button>
+            <button type="button" id="btn-proto-12" class="px-3 py-1.5 rounded-md font-medium transition-colors text-[var(--muted-foreground)]">
+              12-Class (Anchor)
+            </button>
+          </div>
+        </div>
+
+        <div id="proto-summary" class="text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] p-3 text-[var(--muted-foreground)]"></div>
+        <div id="word-grid" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Splits & Noise Hygiene -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <h2 class="text-base font-bold text-[var(--foreground)]">Speaker-Disjoint Official Splits</h2>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Each filename contains an anonymized speaker hash (e.g., <code class="text-[var(--code-foreground)]">0a7c2a8d_nohash_0.wav</code>). Honoring the official partition lists guarantees <strong>zero speaker overlap</strong> across train, validation, and test sets.
+          </p>
+          <div class="space-y-2 text-xs pt-1">
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <span class="font-medium text-[var(--foreground)]">Train Split (remaining utterances)</span>
+                <span class="font-mono text-[var(--muted-foreground)]">~84,843 clips (80.2%)</span>
+              </div>
+              <div class="h-2 rounded-full bg-[var(--content)] overflow-hidden">
+                <div class="h-full bg-[var(--chart-1)]" style="width: 80.2%"></div>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <span class="font-medium text-[var(--foreground)]">Validation (<code class="text-[var(--code-foreground)]">validation_list.txt</code>)</span>
+                <span class="font-mono text-[var(--muted-foreground)]">9,981 clips (9.4%)</span>
+              </div>
+              <div class="h-2 rounded-full bg-[var(--content)] overflow-hidden">
+                <div class="h-full bg-[var(--chart-2)]" style="width: 9.4%"></div>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between">
+                <span class="font-medium text-[var(--foreground)]">Test (<code class="text-[var(--code-foreground)]">testing_list.txt</code>)</span>
+                <span class="font-mono text-[var(--muted-foreground)]">11,005 clips (10.4%)</span>
+              </div>
+              <div class="h-2 rounded-full bg-[var(--content)] overflow-hidden">
+                <div class="h-full bg-[var(--chart-3)]" style="width: 10.4%"></div>
+              </div>
+            </div>
+          </div>
+
+          <details class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 text-xs">
+            <summary class="font-semibold text-[var(--foreground)] flex items-center gap-2">
+              <span class="chev">▸</span> 12-Class Sampling Balance &amp; Silence Clips
+            </summary>
+            <p class="mt-2 text-[var(--muted-foreground)] leading-relaxed">
+              In 12-class training, the 25 non-core words represent ~62% of raw files while each core command is ~3.5%. Following Warden (2018), <code class="text-[var(--code-foreground)]">"unknown"</code> and <code class="text-[var(--code-foreground)]">"silence"</code> are sampled at ~10% each per epoch so rejection classes do not dominate the loss. Test <code class="text-[var(--code-foreground)]">"silence"</code> clips (~408) are deterministically sliced from held-out noise segments.
+            </p>
+          </details>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <h2 class="text-base font-bold text-[var(--foreground)]">Noise Partitioning &amp; Minimal Pairs</h2>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            GSC v2 includes only <strong>6 recordings</strong> in <code class="text-[var(--code-foreground)]">_background_noise_</code>. Partitioning noise files strictly prevents test-time noise memorization.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1">
+              <div class="font-semibold text-[var(--success)]">Training Noise (4 GSC files)</div>
+              <p class="text-[var(--muted-foreground)]">
+                <code class="text-[var(--code-foreground)]">white_noise</code>, <code class="text-[var(--code-foreground)]">pink_noise</code>, <code class="text-[var(--code-foreground)]">exercise_bike</code>, <code class="text-[var(--code-foreground)]">dude_miaowing</code> + random ±100 ms time shift.
+              </p>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1">
+              <div class="font-semibold text-[var(--warning)]">Held-Out Test Noise</div>
+              <p class="text-[var(--muted-foreground)]">
+                <strong>In-domain (2 GSC files):</strong> <code class="text-[var(--code-foreground)]">running_tap</code>, <code class="text-[var(--code-foreground)]">doing_the_dishes</code>.<br/>
+                <strong>Out-of-domain:</strong> Unseen <em>babble</em> &amp; <em>street traffic</em> (DEMAND / MUSAN).
+              </p>
+            </div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 text-xs space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">Tracked Minimal Pairs (35-Class Acoustic Stress Test)</div>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">
+              <strong>"tree" (/t r iː/) vs. "three" (/θ r iː/):</strong> Identical vowel and /r/; the distinction resides in the first ~60 ms—a sharp stop burst (/t/) versus low-energy 4–8 kHz turbulent frication (/θ/). Secondary tracked pairs: <code class="text-[var(--code-foreground)]">no/go</code>, <code class="text-[var(--code-foreground)]">on/off</code>, <code class="text-[var(--code-foreground)]">four/five</code>, <code class="text-[var(--code-foreground)]">bed/bird</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive SNR Simulator -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[var(--foreground)]">Interactive SNR (Signal-to-Noise Ratio) Visualizer</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Observe how additive noise from 20 dB down to −5 dB progressively masks the quiet consonant onset before overwhelming the vowel.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-0.5">
+              <button type="button" data-snr="20" class="snr-preset px-2 py-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)]">20 dB</button>
+              <button type="button" data-snr="10" class="snr-preset px-2 py-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)]">10 dB</button>
+              <button type="button" data-snr="0" class="snr-preset px-2 py-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)]">0 dB</button>
+              <button type="button" data-snr="-5" class="snr-preset px-2 py-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)]">−5 dB</button>
+            </div>
+            <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+              <input id="snr-slider" type="range" min="-5" max="25" step="1" value="5" class="w-28 accent-[var(--primary)]" />
+              <span id="snr-val" class="font-mono font-bold text-[var(--foreground)] w-12">5 dB</span>
+            </label>
+            <select id="snr-noise-type" class="rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2 py-1 text-xs">
+              <option value="white">White Noise (flat)</option>
+              <option value="pink">Pink Noise (1/f)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] px-3 py-2 flex items-center justify-between">
+            <span class="text-[var(--muted-foreground)]">Definition</span>
+            <span class="math-box text-xs">10 log<sub>10</sub>(P<sub>s</sub> / P<sub>n</sub>)</span>
+          </div>
+          <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] px-3 py-2 flex items-center justify-between">
+            <span class="text-[var(--muted-foreground)]">Power Ratio (P<sub>s</sub>/P<sub>n</sub>)</span>
+            <span id="snr-power-ratio" class="font-mono font-bold text-[var(--foreground)]">3.16×</span>
+          </div>
+          <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] px-3 py-2 flex items-center justify-between">
+            <span class="text-[var(--muted-foreground)]">RMS Ratio (σ<sub>s</sub>/σ<sub>n</sub>)</span>
+            <span id="snr-rms-ratio" class="font-mono font-bold text-[var(--foreground)]">1.78×</span>
+          </div>
+          <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] px-3 py-2 flex items-center justify-between">
+            <span class="text-[var(--muted-foreground)]">Acoustic Regime</span>
+            <span id="snr-regime" class="font-semibold text-[var(--warning)]">Noisy cafe</span>
+          </div>
+        </div>
+
+        <canvas id="canvas-snr" data-height="210" style="height: 210px;" class="canvas-frame rounded-lg border border-[var(--border)] bg-[var(--content)]"></canvas>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-[var(--muted-foreground)]">
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 bg-[var(--chart-1)]"></span> Clean speech (quiet /θ/ onset + loud /iː/ vowel)</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 bg-[var(--chart-4)]"></span> Noisy input (Speech + scaled Noise)</span>
+          <span id="snr-scale-note" class="ml-auto font-mono">Y-axis auto-scaled to peak amplitude</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: SPEECH DSP ==================== -->
+    <section id="panel-dsp" role="tabpanel" aria-labelledby="tab-dsp" class="main-panel hidden space-y-5">
+
+      <!-- Sub-tab Navigation (Unnumbered) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-[var(--foreground)]">Classical Speech Signal Processing</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Acoustic modeling, spectral representations, and sequence baselines underlying the four-model study.</p>
+        </div>
+        <div role="tablist" aria-label="Speech DSP topics" class="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--card-border)]">
+          <button type="button" role="tab" id="tab-dsp-source" aria-controls="dsp-source" data-subtab="dsp" data-target="dsp-source" aria-selected="true"
+                  class="sub-tab-dsp px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">
+            Sound, PCM &amp; Source–Filter
+          </button>
+          <button type="button" role="tab" id="tab-dsp-stft" aria-controls="dsp-stft" data-subtab="dsp" data-target="dsp-stft" aria-selected="false"
+                  class="sub-tab-dsp px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">
+            Framing, STFT &amp; Mel Scale
+          </button>
+          <button type="button" role="tab" id="tab-dsp-features" aria-controls="dsp-features" data-subtab="dsp" data-target="dsp-features" aria-selected="false"
+                  class="sub-tab-dsp px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">
+            MFCC, LPC &amp; PLP
+          </button>
+          <button type="button" role="tab" id="tab-dsp-hmm" aria-controls="dsp-hmm" data-subtab="dsp" data-target="dsp-hmm" aria-selected="false"
+                  class="sub-tab-dsp px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">
+            GMM-HMM
+          </button>
+        </div>
+      </div>
+
+      <!-- SUB-TAB: Sound, PCM, Source-Filter & Pre-Emphasis -->
+      <div id="dsp-source" role="tabpanel" aria-labelledby="tab-dsp-source" class="sub-panel-dsp space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <h3 class="text-sm font-bold text-[var(--foreground)]">Digital Audio: PCM &amp; Nyquist Limit</h3>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Acoustic pressure waves are digitized by sampling amplitude <strong class="text-[var(--foreground)]">16,000 times per second</strong> (<span class="math-inline">f<sub>s</sub> = 16,000</span> Hz) and quantizing each sample into a 16-bit signed integer (Pulse-Code Modulation, PCM). A 1-second clip therefore forms a 1D array of 16,000 numbers.
+            </p>
+            <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-3 text-center math-box">
+              <span class="math-inline">f<sub>Nyquist</sub></span> = <span class="frac"><span>f<sub>s</sub></span><span>2</span></span> = <span class="frac"><span>16,000 Hz</span><span>2</span></span> = <strong>8,000 Hz</strong>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              <strong>Nyquist–Shannon Theorem:</strong> Representing a frequency <span class="math-inline">f</span> without distortion (<em>aliasing</em>—where fast oscillations fold back as false low frequencies) requires sampling at least twice per cycle. A 16 kHz rate preserves both low-frequency vowel resonances (0.3–3.5 kHz) and high-frequency consonant frication like <code class="text-[var(--code-foreground)]">/θ/</code> and <code class="text-[var(--code-foreground)]">/s/</code> (4–8 kHz).
+            </p>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <h3 class="text-sm font-bold text-[var(--foreground)]">The Source–Filter Model of Speech Production</h3>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Human speech is modeled as an acoustic excitation source passing through a time-varying resonant filter:
+            </p>
+            <ul class="text-xs text-[var(--muted-foreground)] space-y-1.5 list-disc pl-4">
+              <li><strong class="text-[var(--foreground)]">Source <span class="math-inline">e[n]</span> (Glottis / airflow):</strong> Periodic vocal-fold pulses at fundamental pitch <span class="math-inline">F<sub>0</sub></span> (80–300 Hz, for voiced vowels) or broadband turbulent noise (for unvoiced consonants like <code class="text-[var(--code-foreground)]">/θ/</code>).</li>
+              <li><strong class="text-[var(--foreground)]">Filter <span class="math-inline">h[n]</span> (Vocal tract):</strong> The throat, tongue, and lips form an acoustic resonator whose spectral peaks are called <strong>formants</strong> (<span class="math-inline">F<sub>1</sub>, F<sub>2</sub>, F<sub>3</sub></span>). Changing tongue shape shifts these peaks to articulate words.</li>
+            </ul>
+            <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-3 text-center math-box">
+              Time: <span class="math-inline">x[n] = (e * h)[n]</span> &nbsp;&nbsp;⟷&nbsp;&nbsp; Frequency: <span class="math-inline">|X(f)| = |E(f)| · |H(f)|</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              <strong>Feature extraction objective:</strong> Isolate the smooth vocal-tract envelope <span class="math-inline">|H(f)|</span> (phonetic identity) while suppressing fine pitch harmonics <span class="math-inline">|E(f)|</span> (speaker pitch).
+            </p>
+          </div>
+        </div>
+
+        <!-- Interactive Source-Filter & Pre-emphasis Canvas -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-[var(--foreground)]">Interactive Spectrum: Source–Filter &amp; Pre-Emphasis</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Vary speaker pitch <span class="math-inline">F<sub>0</sub></span> to observe harmonic spacing shift under a fixed vocal-tract envelope, or increase pre-emphasis <span class="math-inline">α</span> to flatten glottal tilt.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <select id="sf-sound" class="rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-1.5">
+                <option value="ee">Vowel /iː/ ("tree" / "three")</option>
+                <option value="ah">Vowel /ɑ/ ("stop" / "on")</option>
+                <option value="th">Fricative /θ/ ("three" onset)</option>
+              </select>
+              <label id="sf-pitch-wrap" class="flex items-center gap-1.5 text-[var(--muted-foreground)] transition-opacity">
+                Pitch F<sub>0</sub>:
+                <input id="sf-pitch" type="range" min="85" max="280" step="5" value="130" class="w-24 accent-[var(--primary)]" />
+                <span id="sf-pitch-val" class="font-mono text-[var(--foreground)] w-14">130 Hz</span>
+              </label>
+              <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                Pre-emph α:
+                <input id="sf-alpha" type="range" min="0" max="0.97" step="0.01" value="0.00" class="w-24 accent-[var(--accent)]" />
+                <span id="sf-alpha-val" class="font-mono text-[var(--foreground)] w-9">0.00</span>
+              </label>
+            </div>
+          </div>
+
+          <canvas id="canvas-sf" data-height="230" style="height: 230px;" class="canvas-frame rounded-lg border border-[var(--border)] bg-[var(--content)]"></canvas>
+
+          <details class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 text-xs">
+            <summary class="font-semibold text-[var(--foreground)] flex items-center gap-2">
+              <span class="chev">▸</span> Pre-Emphasis Filter &amp; Spectral Tilt Correction
+            </summary>
+            <div class="mt-2.5 space-y-2 text-[var(--muted-foreground)] leading-relaxed">
+              <div class="p-2.5 rounded bg-[var(--card)] border border-[var(--border)] text-center math-box">
+                <span class="math-inline">y[n] = x[n] − α · x[n − 1]</span> &nbsp;&nbsp;(typically <span class="math-inline">α = 0.97</span>)
+              </div>
+              <p>
+                Glottal pulses naturally roll off by roughly −6 dB/octave above 1 kHz, giving low-frequency vowels much higher energy than high-frequency consonants. Subtracting a scaled previous sample implements a first-order high-pass filter (discrete derivative) that flattens this tilt and lifts quiet high-frequency consonant cues.
+              </p>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- SUB-TAB: Framing, STFT & Mel Scale -->
+      <div id="dsp-stft" role="tabpanel" aria-labelledby="tab-dsp-stft" class="sub-panel-dsp hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <h3 class="text-sm font-bold text-[var(--foreground)]">Short-Time Analysis &amp; STFT</h3>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              A spoken word transitions across distinct phonemes (<code class="text-[var(--code-foreground)]">/θ/ → /r/ → /iː/</code>), so a single full-clip Fourier transform merges all sounds and discards temporal order. Because vocal-tract articulators move relatively slowly, speech is approximately <strong>quasi-stationary over 20–30 ms</strong>.
+            </p>
+            <ul class="text-xs text-[var(--muted-foreground)] space-y-1 list-disc pl-4">
+              <li><strong>Window length <span class="math-inline">N</span> = 25 ms (400 samples):</strong> Balances frequency resolution against temporal sharpness.</li>
+              <li><strong>Hop size <span class="math-inline">H</span> = 10 ms (160 samples):</strong> Produces a <strong>100 Hz frame sequence</strong> (~100 frames per 1 s clip: 101 with centered STFT padding, 98 unpadded).</li>
+              <li><strong>Tapered window <span class="math-inline">w[n]</span> (Hann/Hamming):</strong> Smoothly attenuates frame edges to suppress abrupt-boundary spectral leakage.</li>
+            </ul>
+            <details class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 text-xs">
+              <summary class="font-semibold text-[var(--foreground)] flex items-center gap-2">
+                <span class="chev">▸</span> Short-Time Fourier Transform (STFT) Equation
+              </summary>
+              <div class="mt-2 space-y-2 text-[var(--muted-foreground)]">
+                <div class="p-2.5 rounded bg-[var(--card)] border border-[var(--border)] text-center math-box">
+                  <span class="math-inline">X[m, k] = ∑<sub>n=0</sub><sup>N−1</sup> x[n + mH] · w[n] · e<sup>−j2πkn/N</sup></span>
+                </div>
+                <p>
+                  Here <span class="math-inline">m</span> indexes time frames and <span class="math-inline">k</span> indexes frequency bins. The squared magnitude <span class="math-inline">|X[m, k]|²</span> forms the <strong>power spectrogram</strong>. By time–frequency uncertainty (<span class="math-inline">Δf ≈ f<sub>s</sub> / N</span>), halving the window doubles frequency blur—motivating matched 25 ms windows across Mel and SincNet.
+                </p>
+              </div>
+            </details>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <h3 class="text-sm font-bold text-[var(--foreground)]">Mel Filterbank &amp; Log Compression (Model 2)</h3>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              FFT bins are spaced linearly in Hz, whereas human cochlear frequency perception is logarithmic: a 200 Hz gap at low frequencies (200 vs. 400 Hz) is an entire octave, while 6,200 vs. 6,400 Hz is barely distinguishable.
+            </p>
+            <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-3 text-center math-box">
+              <span class="math-inline">m(f) = 2595 · log<sub>10</sub>(1 + <span class="frac"><span>f</span><span>700</span></span>)</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              A <strong>Log-Mel filterbank</strong> places <strong>80 overlapping triangular filters</strong> evenly in Mel space (narrow below 1 kHz for formants, broader above 2 kHz for fricatives), sums FFT power in each band, and applies <span class="math-inline">log(E + ε)</span> to compress loudness range and convert source–filter multiplication into addition:
+            </p>
+            <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-2.5 text-center math-box text-xs">
+              <span class="math-inline">log |X(f)| = log |E(f)| + log |H(f)|</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Mel vs Linear Filterbank Explorer -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-[var(--foreground)]">Interactive Filterbank: Mel vs. Linear Spacing</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">Compare auditory Mel warping against uniform Linear spacing across 0–8 kHz (directly mirroring Mel-init vs. Linear-init in Experiment 2).</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-0.5">
+                <button type="button" id="fb-mel" class="px-2.5 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">Mel Spacing</button>
+                <button type="button" id="fb-lin" class="px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]">Linear Spacing</button>
+              </div>
+              <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+                Filters <em>M</em>:
+                <input id="fb-count" type="range" min="10" max="80" step="2" value="24" class="w-24 accent-[var(--primary)]" />
+                <span id="fb-count-val" class="font-mono font-bold text-[var(--foreground)] w-7">24</span>
+              </label>
+            </div>
+          </div>
+          <canvas id="canvas-mel" data-height="210" style="height: 210px;" class="canvas-frame rounded-lg border border-[var(--border)] bg-[var(--content)]"></canvas>
+          <div id="mel-readout" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB: MFCC, LPC & PLP -->
+      <div id="dsp-features" role="tabpanel" aria-labelledby="tab-dsp-features" class="sub-panel-dsp hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- MFCC -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-[var(--foreground)]">MFCC (Cepstrum)</h3>
+              <span class="text-xs px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">Model 1 &amp; Exp 3</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Because <span class="math-inline">log|X| = log|E| + log|H|</span>, the log-Mel spectrum is the sum of a <strong>slowly varying vocal-tract curve</strong> (<span class="math-inline">log|H|</span>) and <strong>rapid pitch ripples</strong> (<span class="math-inline">log|E|</span>).
+            </p>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Applying a <strong>Discrete Cosine Transform (DCT)</strong> across the 80 Mel bins concentrates the smooth spectral envelope in low cepstral coefficients (0–12, including log-energy <span class="math-inline">c<sub>0</sub></span>) while pushing pitch ripples into higher indices that are truncated. Appending velocity (<span class="math-inline">Δ</span>) and acceleration (<span class="math-inline">ΔΔ</span>) yields <strong>39 decorrelated features</strong> suited to diagonal-covariance GMMs.
+            </p>
+            <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-2.5 text-center math-box text-xs">
+              <span class="math-inline">c[q] = ∑<sub>m=1</sub><sup>M</sup> log(S[m]) · cos(πq(m − 0.5)/M)</span>
+            </div>
+          </div>
+
+          <!-- LPC / LPCC -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-[var(--foreground)]">LPC / LPCC (All-Pole)</h3>
+              <span class="text-xs px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">Exp 3 Probe</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Linear Predictive Coding predicts each sample as a weighted linear combination of the preceding <span class="math-inline">p</span> samples (<span class="math-inline">p = 16</span> at 16 kHz), minimizing squared prediction error per frame:
+            </p>
+            <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-2.5 text-center math-box text-xs">
+              <span class="math-inline">x̂[n] = ∑<sub>k=1</sub><sup>p</sup> a<sub>k</sub> · x[n − k]</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Equivalently, LPC fits an <strong>all-pole IIR filter</strong> whose poles capture resonant vocal-tract formants. Because raw <span class="math-inline">a<sub>k</sub></span> coefficients are geometrically sensitive under linear inner products, they are converted via exact recursion to <strong>LPCC</strong> (LPC Cepstral Coefficients) for CCA probing.
+            </p>
+          </div>
+
+          <!-- PLP -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-[var(--foreground)]">PLP (Perceptual LP)</h3>
+              <span class="text-xs px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">Exp 3 Probe</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Hermansky's <strong>Perceptual Linear Prediction</strong> combines auditory psychoacoustics with all-pole vocal-tract modeling:
+            </p>
+            <ol class="text-xs text-[var(--muted-foreground)] space-y-1 list-decimal pl-4">
+              <li>Warp the power spectrum onto the critical-band <strong>Bark scale</strong>.</li>
+              <li>Weight by an <strong>equal-loudness curve</strong> (emphasizing 2–4 kHz sensitivity) and apply <strong>cube-root compression</strong> (<span class="math-inline">E<sup>0.33</sup></span>).</li>
+              <li>Fit a low-order all-pole LPC model to the resulting auditory spectrum and convert to cepstra.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 overflow-x-auto thin-scroll">
+          <h3 class="text-sm font-bold text-[var(--foreground)] mb-3">Classical Speech Representations Summary</h3>
+          <table class="w-full text-xs text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-4 font-semibold">Representation</th>
+                <th class="py-2 pr-4 font-semibold">Frequency Scale</th>
+                <th class="py-2 pr-4 font-semibold">Compression</th>
+                <th class="py-2 pr-4 font-semibold">Dims / Frame</th>
+                <th class="py-2 font-semibold">Properties &amp; Project Role</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)]">
+              <tr>
+                <td class="py-2.5 pr-4 font-semibold text-[var(--foreground)]">Log-Mel</td>
+                <td class="py-2.5 pr-4">Mel (80 bands)</td>
+                <td class="py-2.5 pr-4">Logarithmic</td>
+                <td class="py-2.5 pr-4 font-mono">80</td>
+                <td class="py-2.5 text-[var(--muted-foreground)]">Retains local 2D time–frequency structure for Conformer convolutions (<strong>Model 2</strong>).</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-semibold text-[var(--foreground)]">MFCC (+Δ, ΔΔ)</td>
+                <td class="py-2.5 pr-4">Mel → DCT</td>
+                <td class="py-2.5 pr-4">Logarithmic</td>
+                <td class="py-2.5 pr-4 font-mono">39</td>
+                <td class="py-2.5 text-[var(--muted-foreground)]">Decorrelated cepstral envelope suited to diagonal GMMs (<strong>Model 1</strong> &amp; <strong>Exp 3</strong>).</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-semibold text-[var(--foreground)]">LPCC (from LPC)</td>
+                <td class="py-2.5 pr-4">Linear (all-pole)</td>
+                <td class="py-2.5 pr-4">Cepstral recursion</td>
+                <td class="py-2.5 pr-4 font-mono">16</td>
+                <td class="py-2.5 text-[var(--muted-foreground)]">Resonant formant envelope target for layer-wise CCA (<strong>Exp 3</strong>).</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-semibold text-[var(--foreground)]">PLP</td>
+                <td class="py-2.5 pr-4">Bark + Equal-Loudness</td>
+                <td class="py-2.5 pr-4">Cube-root (<span class="math-inline">E<sup>0.33</sup></span>)</td>
+                <td class="py-2.5 pr-4 font-mono">13</td>
+                <td class="py-2.5 text-[var(--muted-foreground)]">Auditory-warped all-pole envelope probe target (<strong>Exp 3</strong>).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUB-TAB: GMM-HMM -->
+      <div id="dsp-hmm" role="tabpanel" aria-labelledby="tab-dsp-hmm" class="sub-panel-dsp hidden space-y-5">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="space-y-3">
+              <h3 class="text-sm font-bold text-[var(--foreground)]">Generative Word Modeling with GMM-HMMs</h3>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Speaking rate varies widely across utterances of the same word. A Hidden Markov Model (HMM) handles elastic timing by modeling each word as a <strong>left-to-right chain of hidden states</strong> (Bakis topology). At each 10 ms frame, the model either stays in the current state (<em>self-loop</em>, accommodating slower speech) or advances to the next phonetic segment.
+              </p>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Each state emits observations through a <strong>Gaussian Mixture Model (GMM)</strong>—a weighted sum of <span class="math-inline">K</span> Gaussians over 39-dim MFCC vectors—modeling multi-modal speaker variation within a single acoustic state.
+              </p>
+            </div>
+            <div class="space-y-2.5">
+              <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-3 text-xs space-y-1.5">
+                <div class="font-semibold text-[var(--foreground)]">State Emission Likelihood (GMM):</div>
+                <div class="math-box text-center">
+                  <span class="math-inline">b<sub>j</sub>(o<sub>t</sub>) = ∑<sub>k=1</sub><sup>K</sup> c<sub>jk</sub> · 𝒩(o<sub>t</sub> ; μ<sub>jk</sub>, Σ<sub>jk</sub>)</span>
+                </div>
+              </div>
+              <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-3 text-xs space-y-1.5">
+                <div class="font-semibold text-[var(--foreground)]">Maximum-Likelihood Classification:</div>
+                <div class="math-box text-center">
+                  <span class="math-inline">ŵ = arg max<sub>w</sub> log P(O<sub>1:T</sub> | λ<sub>w</sub>)</span>
+                </div>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)]">
+                <strong>Structural Limitation:</strong> Each word HMM <span class="math-inline">λ<sub>w</sub></span> is trained purely generatively on its own utterances—it never optimizes a discriminative decision boundary separating confusable pairs like <code class="text-[var(--code-foreground)]">"tree"</code> vs. <code class="text-[var(--code-foreground)]">"three"</code>, and additive noise shifts MFCCs into low-probability Gaussian tails.
+              </p>
+            </div>
+          </div>
+
+          <!-- Interactive HMM State Alignment Visualizer -->
+          <div class="pt-3 border-t border-[var(--card-border)] space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-[var(--foreground)]">Interactive Alignment: Left-to-Right HMM Self-Loops Across Speaking Rates</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Select a speaking rate for <code class="text-[var(--code-foreground)]">"three"</code> over 100 frames (1.0 s) to see how Viterbi alignment allocates frames across states.</div>
+              </div>
+              <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-0.5 text-xs">
+                <button type="button" data-speed="fast" class="hmm-speed px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]">Fast (0.35s)</button>
+                <button type="button" data-speed="normal" class="hmm-speed px-2.5 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">Normal (0.55s)</button>
+                <button type="button" data-speed="slow" class="hmm-speed px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]">Slow (0.80s)</button>
+              </div>
+            </div>
+            <div id="hmm-chain" class="grid grid-cols-5 gap-2 text-center text-xs"></div>
+            <div id="hmm-timeline" class="flex w-full h-8 rounded-lg overflow-hidden border border-[var(--border)]"></div>
+            <div id="hmm-caption" class="text-xs text-[var(--muted-foreground)]"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: EXPERIMENTS ==================== -->
+    <section id="panel-experiments" role="tabpanel" aria-labelledby="tab-experiments" class="main-panel hidden space-y-5">
+
+      <!-- Sub-tab Navigation (Unnumbered) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <h2 class="text-base font-bold text-[var(--foreground)]">Experimental Protocols &amp; Technical Specifications</h2>
+        <div role="tablist" aria-label="Experiment sections" class="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--card-border)]">
+          <button type="button" role="tab" id="tab-exp-baselines" aria-controls="exp-baselines" data-subtab="exp" data-target="exp-baselines" aria-selected="true"
+                  class="sub-tab-exp px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">
+            Baselines (Models 1 &amp; 2)
+          </button>
+          <button type="button" role="tab" id="tab-exp-sincnet" aria-controls="exp-sincnet" data-subtab="exp" data-target="exp-sincnet" aria-selected="false"
+                  class="sub-tab-exp px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">
+            SincNet &amp; SNR (Model 3)
+          </button>
+          <button type="button" role="tab" id="tab-exp-probing" aria-controls="exp-probing" data-subtab="exp" data-target="exp-probing" aria-selected="false"
+                  class="sub-tab-exp px-3 py-1.5 rounded-lg text-xs font-medium transition-colors">
+            Whisper &amp; Probing (Model 4)
+          </button>
+        </div>
+      </div>
+
+      <!-- SUB-TAB: Baselines -->
+      <div id="exp-baselines" role="tabpanel" aria-labelledby="tab-exp-baselines" class="sub-panel-exp space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-[var(--foreground)]">Model 1: Parallel CPU GMM-HMM</h3>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">&lt; 5 min (18 cores)</span>
+            </div>
+            <ul class="text-xs text-[var(--muted-foreground)] space-y-1.5 list-disc pl-4">
+              <li><strong>Features:</strong> 13 MFCCs + Δ + ΔΔ (39-dim) at 25 ms window / 10 ms hop, with utterance-level Cepstral Mean &amp; Variance Normalization (CMVN).</li>
+              <li><strong>Topology:</strong> 35 separate left-to-right Bakis word HMMs (5–7 emitting states, 4–8 diagonal-covariance GMM components/state) + 1 silence HMM (3 states).</li>
+              <li><strong>12-Class Mapping:</strong> Rather than fitting one left-to-right HMM to 25 unrelated words, all 36 HMMs are scored and the 25 non-core words map to <code class="text-[var(--code-foreground)]">"unknown"</code> at inference.</li>
+              <li><strong>Implementation:</strong> Baum–Welch EM parallelized via Python <code class="text-[var(--code-foreground)]">multiprocessing</code> (1 word HMM per core) with covariance floor <code class="text-[var(--code-foreground)]">min_covar=1e-3</code>.</li>
+            </ul>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-[var(--foreground)]">Model 2: Fixed Spectral Mel-Conformer</h3>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">~364k params • MPS</span>
+            </div>
+            <ul class="text-xs text-[var(--muted-foreground)] space-y-1.5 list-disc pl-4">
+              <li><strong>Front-End:</strong> 80-bin Log-Mel (<code class="text-[var(--code-foreground)]">n_fft=512</code>, <code class="text-[var(--code-foreground)]">win_length=400</code> [25 ms], <code class="text-[var(--code-foreground)]">hop_length=160</code> [10 ms], <code class="text-[var(--code-foreground)]">center=True</code> → exact 101 frames aligned 1-to-1 with SincNet &amp; Exp 3 features) → per-channel LayerNorm + sinusoidal positional encoding.</li>
+              <li><strong>Fixed Backbone (<code class="text-[var(--code-foreground)]">torchaudio.models.Conformer</code>):</strong> <code class="text-[var(--code-foreground)]">num_layers=4</code>, <code class="text-[var(--code-foreground)]">input_dim=80</code>, <code class="text-[var(--code-foreground)]">num_heads=4</code>, <code class="text-[var(--code-foreground)]">ffn_dim=128</code>, <code class="text-[var(--code-foreground)]">depthwise_conv_kernel_size=31</code>, <code class="text-[var(--code-foreground)]">use_group_norm=True</code>, dropout 0.1.</li>
+              <li><strong>Pooling:</strong> Shared temporal pooling (mean pooling baseline; optional attentive statistics pooling held strictly identical across Models 2 &amp; 3).</li>
+              <li><strong>Training Schedule:</strong> 100 epochs, batch size 256, AdamW (<code class="text-[var(--code-foreground)]">lr=2e-3</code>, cosine decay + 5-epoch warmup), ±100 ms shift + 4-file train noise + post-front-end SpecAugment (time/channel masking). <strong>3 seeds</strong> on 35-class; 1 clean run on 12-class.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 overflow-x-auto thin-scroll">
+          <h3 class="text-sm font-bold text-[var(--foreground)] mb-3">Published GSC v2 Benchmark Context</h3>
+          <table class="w-full text-xs text-left border-collapse min-w-[620px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-4 font-semibold">Reference Study</th>
+                <th class="py-2 pr-4 font-semibold">Front-End</th>
+                <th class="py-2 pr-4 font-semibold">12-Class (or 10-Class*)</th>
+                <th class="py-2 pr-4 font-semibold">35-Class</th>
+                <th class="py-2 font-semibold">Key Architectural Takeaway</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)]">
+              <tr>
+                <td class="py-2 pr-4 font-medium">TF CNN Baseline (Warden, 2018)</td>
+                <td class="py-2 pr-4">Log-Mel / MFCC</td>
+                <td class="py-2 pr-4 font-mono">88.2%</td>
+                <td class="py-2 pr-4 font-mono">—</td>
+                <td class="py-2 text-[var(--muted-foreground)]">Canonical 2-conv-layer KWS baseline.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-medium">Keyword-MLP (KW-MLP)</td>
+                <td class="py-2 pr-4">40×98 MFCC</td>
+                <td class="py-2 pr-4 font-mono">—</td>
+                <td class="py-2 pr-4 font-mono">97.56%</td>
+                <td class="py-2 text-[var(--muted-foreground)]">Gated MLPs rival self-attention on clean 35-class.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-medium">BC-ResNet-1 / BC-ResNet-8</td>
+                <td class="py-2 pr-4">Log-Mel</td>
+                <td class="py-2 pr-4 font-mono">96.9% / 98.7%*</td>
+                <td class="py-2 pr-4 font-mono">—</td>
+                <td class="py-2 text-[var(--muted-foreground)]">9.2k-param convolutional model achieves 96.9%.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-medium">Keyword Transformer (KWT-3)</td>
+                <td class="py-2 pr-4">Log-Mel</td>
+                <td class="py-2 pr-4 font-mono">98.6%</td>
+                <td class="py-2 pr-4 font-mono">97.7%</td>
+                <td class="py-2 text-[var(--muted-foreground)]">Pure self-attention accuracy ceiling on GSC v2.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-medium">ResNet-18 vs. KWS Transformer (2022)</td>
+                <td class="py-2 pr-4">Log-Mel</td>
+                <td class="py-2 pr-4 font-mono">~98%* (20 dB)</td>
+                <td class="py-2 pr-4 font-mono">97.1% vs 95.4%</td>
+                <td class="py-2 text-[var(--muted-foreground)]">At −10 dB traffic noise, ResNet-18 holds 86.0% vs. Transformer 75.7%.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="text-xs text-[var(--muted-foreground)] mt-2.5">
+            * Literature protocols vary between 12-class (10 core commands + <code class="text-[var(--code-foreground)]">unknown</code> + <code class="text-[var(--code-foreground)]">silence</code>) and 10-word core subsets; our 35-class primary benchmark removes rejection-bucket ambiguity.
+          </p>
+        </div>
+      </div>
+
+      <!-- SUB-TAB: SincNet & SNR -->
+      <div id="exp-sincnet" role="tabpanel" aria-labelledby="tab-exp-sincnet" class="sub-panel-exp hidden space-y-5">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="space-y-3">
+              <h3 class="text-sm font-bold text-[var(--foreground)]">Model 3: Parameterized SincNet Bandpass Filters</h3>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Rather than learning 80 × 401 = 32,080 unconstrained conv taps, SincNet defines each 1D filter as the difference of two ideal low-pass sinc kernels tapered by a Hamming window <span class="math-inline">w[n]</span>—learning only <strong>2 cutoff frequencies per filter</strong> (160 total front-end parameters):
+              </p>
+              <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-3 text-center math-box text-xs">
+                <span class="math-inline">g[n; f<sub>1</sub>, f<sub>2</sub>] = [ 2f<sub>2</sub>·sinc(2πf<sub>2</sub>n) − 2f<sub>1</sub>·sinc(2πf<sub>1</sub>n) ] · w<sub>Hamming</sub>[n]</span>
+                <div class="text-xs font-sans text-[var(--muted-foreground)] mt-1">
+                  Normalized cutoffs <span class="math-inline">f<sub>i</sub> = F<sub>i</sub> / f<sub>s</sub> ∈ (0, 0.5)</span>, unnormalized <span class="math-inline">sinc(x) = sin(x)/x</span> (in PyTorch, <code class="text-[var(--code-foreground)]">torch.sinc(x) = sin(πx)/(πx)</code>, so compute <code class="text-[var(--code-foreground)]">2f·torch.sinc(2fn)</code>).
+                </div>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                <strong>Rationale Over LEAF (Scope Boundary):</strong> While exact <code class="text-[var(--code-foreground)]">stride=1</code> SincNet (<code class="text-[var(--code-foreground)]">K=401</code>) has comparable front-end FLOPs to LEAF, SincNet cleanly <em>isolates learnable frequency bands</em> by holding temporal pooling and <code class="text-[var(--code-foreground)]">log</code> compression strictly constant (whereas LEAF jointly learns Gaussian pooling and sPCEN gain control), uses purely real-valued <code class="text-[var(--code-foreground)]">Conv1d</code> (avoiding complex-dtype MPS fallbacks), and exposes interpretable cutoffs (<span class="math-inline">f<sub>1</sub>, f<sub>2</sub></span>) directly.
+              </p>
+            </div>
+
+            <div class="space-y-2.5 text-xs">
+              <div class="font-bold text-[var(--foreground)]">Parity &amp; Optimization Controls</div>
+              <ul class="text-[var(--muted-foreground)] space-y-1.5 list-disc pl-4">
+                <li><strong>Zero Aliasing + Matched Frame Alignment:</strong> Exact <code class="text-[var(--code-foreground)]">stride=1</code> real <code class="text-[var(--code-foreground)]">Conv1d(K=401, padding=200)</code> (25.1 ms) → <code class="text-[var(--code-foreground)]">y²</code> (power) → centered <code class="text-[var(--code-foreground)]">AvgPool1d(kernel=400, stride=160, padding=200)</code> (101 frames, matching centered Mel STFT) → <code class="text-[var(--code-foreground)]">log(x + 1e-6)</code>.</li>
+                <li><strong>Zero Weight Decay on Cutoffs:</strong> Dedicated optimizer parameter group with <code class="text-[var(--code-foreground)]">weight_decay=0.0</code> so regularization does not shrink frequencies toward 0 Hz.</li>
+                <li><strong>Smooth Monotonic Parameterization:</strong> Enforce <span class="math-inline">f<sub>min</sub> &lt; f<sub>1</sub> &lt; f<sub>2</sub> &lt; f<sub>s</sub>/2</span> without zero-gradient Nyquist clipping via <span class="math-inline">f<sub>1</sub> = f<sub>min</sub> + σ(α)·(f<sub>s</sub>/2 − f<sub>min</sub> − b<sub>min</sub>)</span> and <span class="math-inline">f<sub>2</sub> = f<sub>1</sub> + b<sub>min</sub> + σ(β)·(f<sub>s</sub>/2 − f<sub>1</sub> − b<sub>min</sub>)</span>.</li>
+                <li><strong>Filter Drift Metric (JSD):</strong> Quantify frequency-response movement from initialization via Jensen-Shannon Distance (Anderson et al., 2023) paired with McNemar's test across 3 seeds.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Interactive SincNet Filter Explorer -->
+          <div class="pt-4 border-t border-[var(--card-border)] space-y-3">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-[var(--foreground)]">Interactive SincNet Impulse &amp; Frequency Response</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Adjust cutoffs and kernel length <em>K</em> to compare passband roll-off between <em>K</em>=251 (15.7 ms) and <em>K</em>=401 (25.1 ms).</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-xs">
+                <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                  f<sub>1</sub>:
+                  <input id="sinc-f1" type="range" min="100" max="5500" step="50" value="400" class="w-24 accent-[var(--primary)]" />
+                  <span id="sinc-f1-val" class="font-mono text-[var(--foreground)] w-14">400 Hz</span>
+                </label>
+                <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                  BW:
+                  <input id="sinc-bw" type="range" min="60" max="2000" step="20" value="300" class="w-24 accent-[var(--accent)]" />
+                  <span id="sinc-bw-val" class="font-mono text-[var(--foreground)] w-14">300 Hz</span>
+                </label>
+                <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-0.5">
+                  <button type="button" data-k="251" class="sinc-k px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]">K=251 (15.7ms)</button>
+                  <button type="button" data-k="401" class="sinc-k px-2.5 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">K=401 (25.1ms)</button>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <div class="text-xs text-[var(--muted-foreground)]">Time-Domain Kernel <span class="math-inline">g[n]</span> (Hamming-windowed)</div>
+                <canvas id="canvas-sinc-time" data-height="180" style="height: 180px;" class="canvas-frame rounded-lg border border-[var(--border)] bg-[var(--content)]"></canvas>
+              </div>
+              <div class="space-y-1">
+                <div class="text-xs text-[var(--muted-foreground)]">Frequency Response <span class="math-inline">|G(f)|</span> in dB (0 – 8,000 Hz)</div>
+                <canvas id="canvas-sinc-freq" data-height="180" style="height: 180px;" class="canvas-frame rounded-lg border border-[var(--border)] bg-[var(--content)]"></canvas>
+              </div>
+            </div>
+            <div id="sinc-note" class="text-xs text-[var(--muted-foreground)]"></div>
+          </div>
+
+          <!-- Expandable Deep Dive: Mel vs Linear Initialization -->
+          <details class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3.5 text-xs">
+            <summary class="font-semibold text-[var(--foreground)] flex items-center gap-2">
+              <span class="chev">▸</span> Ablation Design: Mel vs. Linear Filterbank Initialization
+            </summary>
+            <div class="mt-2.5 space-y-2 text-[var(--muted-foreground)] leading-relaxed">
+              <p>
+                <strong>Resolving Filter Stagnation:</strong> When Mel-initialized SincNet filters exhibit low Jensen-Shannon Distance after training, two hypotheses compete:
+              </p>
+              <ol class="list-decimal pl-5 space-y-1">
+                <li><em>Auditory optimality:</em> The Mel scale already sits near a strong optimum for speech classification.</li>
+                <li><em>Optimization stagnation:</em> Gradients into the front-end cutoffs are weak or trapped in a flat basin, preventing movement regardless of optimality.</li>
+              </ol>
+              <p>
+                Training one additional SincNet model from <strong>uniform Linear initialization</strong> (80 equal 100 Hz bands across 0–8 kHz, no auditory prior) resolves the ambiguity:
+              </p>
+              <ul class="list-disc pl-5 space-y-1">
+                <li>If Linear-init filters <strong>migrate downward toward Mel spacing</strong> and match accuracy → gradient descent actively discovers auditory scale structure.</li>
+                <li>If Linear-init filters remain uniform and underperform Mel-init → stagnation is confirmed and the value of auditory inductive bias is quantified.</li>
+              </ul>
+              <div class="p-2 rounded bg-[var(--card)] border border-[var(--border)] text-center math-box">
+                <span class="math-inline">JSD(P ∥ Q) = √[ ½ D<sub>KL</sub>(P ∥ M) + ½ D<sub>KL</sub>(Q ∥ M) ]</span>, &nbsp;where <span class="math-inline">M = ½(P + Q)</span>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- SUB-TAB: Whisper & Probing -->
+      <div id="exp-probing" role="tabpanel" aria-labelledby="tab-exp-probing" class="sub-panel-exp hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-[var(--foreground)]">Model 4: Whisper-tiny Evaluation</h3>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">39M params • Frozen</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Benchmarked on identical clean, noisy (20 dB → −5 dB), and minimal-pair test splits alongside per-clip inference latency:
+            </p>
+            <ol class="text-xs text-[var(--muted-foreground)] space-y-2 list-decimal pl-4">
+              <li><strong class="text-[var(--foreground)]">Zero-Shot Transcript Cascade:</strong> Batched English-forced decoding with text normalization (lowercase, strip punctuation), reporting both <strong>strict exact match</strong> and <strong>homophone-normalized match</strong> (<code class="text-[var(--code-foreground)]">to/too→two</code>, <code class="text-[var(--code-foreground)]">for→four</code>, <code class="text-[var(--code-foreground)]">know→no</code>, <code class="text-[var(--code-foreground)]">won→one</code>).</li>
+              <li><strong class="text-[var(--foreground)]">Frozen Encoder + Linear Head:</strong> Pre-extract encoder states once (~5–10 min across 105k clips on MPS), slice strictly the <strong>first 50 active frames</strong> (1.0 s out of 1,500 padded 30 s frames), mean-pool, and train a single linear classifier (<code class="text-[var(--code-foreground)]">384 → 35</code>, &lt; 1 min).</li>
+            </ol>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 text-xs text-[var(--muted-foreground)]">
+              <strong class="text-[var(--foreground)]">Padding Control:</strong> Slicing the first 50 frames avoids 96.7% silence-padding dilution while preserving the structural 30 s encoder latency overhead inherent to Whisper.
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-[var(--foreground)]">Layer-Wise Representation Probing</h3>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">Conv vs. MHSA</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              In both Mel-Conformer and SincNet-Conformer, activations are tapped immediately after each layer's <strong>Depthwise Convolution</strong> and <strong>Multi-Head Self-Attention</strong> modules (8 tap points/model) for two complementary analyses:
+            </p>
+            <div class="space-y-2.5 text-xs">
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1">
+                <div class="font-semibold text-[var(--foreground)]">Continuous Classical Targets → Regularized CCA / PWCCA</div>
+                <p class="text-[var(--muted-foreground)]">
+                  Align 100 Hz activations with frame-matched <strong>MFCC (39)</strong>, <strong>PLP (13)</strong>, and <strong>LPCC (16)</strong> vectors (Pasad et al., 2021), compared against an <em>untrained random-init Conformer</em> baseline.
+                </p>
+              </div>
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1">
+                <div class="font-semibold text-[var(--foreground)]">Discrete Targets → Linear Probes + Control-Task Selectivity</div>
+                <p class="text-[var(--muted-foreground)]">
+                  Train linear probes for <strong>Word ID</strong> (35 classes) vs. <strong>Speaker ID</strong> (from GSC filename hashes—evaluated via a <em>within-split per-speaker utterance partition</em> inside held-out <code class="text-[var(--code-foreground)]">validation_list.txt</code>/<code class="text-[var(--code-foreground)]">testing_list.txt</code> speakers with multiple clips, since official splits are speaker-disjoint), scoring Hewitt &amp; Liang selectivity:
+                </p>
+                <div class="math-box text-center pt-1">
+                  <span class="math-inline">Selectivity = Acc<sub>real labels</sub> − Acc<sub>random control labels</sub></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <details class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 text-xs">
+          <summary class="text-sm font-bold text-[var(--foreground)] flex items-center gap-2">
+            <span class="chev">▸</span> Methodological Pitfalls &amp; Mitigations
+          </summary>
+          <div class="mt-4 overflow-x-auto thin-scroll">
+            <table class="w-full text-left border-collapse min-w-[640px]">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                  <th class="py-2 pr-4 font-semibold">Pitfall / Reference</th>
+                  <th class="py-2 font-semibold">Mitigation</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--card-border)] text-[var(--muted-foreground)]">
+                <tr>
+                  <td class="py-2 pr-4 font-medium text-[var(--foreground)]">Filterbank Stagnation (Anderson et al., 2023)</td>
+                  <td class="py-2">Quantify JSD drift, zero weight decay on cutoffs, log cutoff gradient norms, and include Linear-init SincNet ablation.</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-4 font-medium text-[var(--foreground)]">Conformer Padding, PE &amp; MPS Fallbacks</td>
+                  <td class="py-2">Enable <code class="text-[var(--code-foreground)]">use_group_norm=True</code>, add explicit sinusoidal PE + LayerNorm stem, and verify with <code class="text-[var(--code-foreground)]">PYTORCH_ENABLE_MPS_FALLBACK=0</code>.</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-4 font-medium text-[var(--foreground)]">Unreliable Probes &amp; Linear CKA Artifacts</td>
+                  <td class="py-2">Avoid MLP probes and linear CKA (Davari et al., 2023); use regularized CCA/PWCCA for continuous DSP features and linear selectivity for discrete labels.</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-4 font-medium text-[var(--foreground)]">Seed Variance on Narrow Gaps (0.3–1.0%)</td>
+                  <td class="py-2">Train 3 random seeds on 35-class Mel vs. SincNet and run <strong>McNemar's test</strong> on paired test-set predictions.</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-4 font-medium text-[var(--foreground)]">Unfair ASR Cascade Evaluation</td>
+                  <td class="py-2">Report both strict and homophone-normalized zero-shot accuracy plus 50-frame frozen-encoder linear head alongside latency.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: DEMO ==================== -->
+    <section id="panel-demo" role="tabpanel" aria-labelledby="tab-demo" class="main-panel hidden space-y-5">
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-[var(--foreground)]">Real-Time On-Device Architecture (Dec 3 Presentation)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">All four trained models execute concurrently on the MacBook Pro M5 Max using two-lane scheduling.</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] w-fit">
+            Target Fast-Lane Latency: &lt; 20 ms / 100 ms tick
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3.5 space-y-1">
+            <div class="font-mono text-[var(--primary)] font-bold">STAGE 1 • INPUT</div>
+            <div class="font-semibold text-[var(--foreground)]">Dual Audio Source</div>
+            <p class="text-[var(--muted-foreground)]">Live CoreAudio Mic (<code class="text-[var(--code-foreground)]">sounddevice</code>, 16 kHz mono) <strong>or</strong> Replay Test Clip + live SNR noise mixer slider.</p>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3.5 space-y-1">
+            <div class="font-mono text-[var(--primary)] font-bold">STAGE 2 • BUFFER</div>
+            <div class="font-semibold text-[var(--foreground)]">Ring Buffer + VAD</div>
+            <p class="text-[var(--muted-foreground)]">100 ms hops (1,600 samples) into a rolling 1.0 s circular buffer (16,000 samples), gated by an RMS energy threshold.</p>
+          </div>
+          <div class="rounded-lg border-2 border-[var(--success)] bg-[var(--content)] p-3.5 space-y-1">
+            <div class="font-mono text-[var(--success)] font-bold">STAGE 3A • FAST LANE</div>
+            <div class="font-semibold text-[var(--foreground)]">Sync (&lt; 20 ms total)</div>
+            <p class="text-[var(--muted-foreground)]">Models 1 (GMM-HMM), 2 (Mel-Conformer), and 3 (SincNet-Conformer) execute inside <code class="text-[var(--code-foreground)]">torch.inference_mode()</code> every tick.</p>
+          </div>
+          <div class="rounded-lg border-2 border-[var(--warning)] bg-[var(--content)] p-3.5 space-y-1">
+            <div class="font-mono text-[var(--warning)] font-bold">STAGE 3B • SLOW LANE</div>
+            <div class="font-semibold text-[var(--foreground)]">Async Thread</div>
+            <p class="text-[var(--muted-foreground)]">Model 4 (Whisper-tiny) runs on a non-blocking background worker so 30 s encoding and decoding never stall the audio stream.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Demo Interface Preview -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-[var(--foreground)]">Interactive Interface Preview</h2>
+              <span class="px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--warning)] bg-[var(--content)] text-[var(--warning)]">
+                Illustrative Mockup (Pre-Experiment)
+              </span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Synthetic placeholder probabilities and latencies previewing the 4-model live layout (to be updated with empirical measurements after training).</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button type="button" data-preset="tree_clean" class="demo-preset px-2.5 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">Clean: "tree"</button>
+            <button type="button" data-preset="three_clean" class="demo-preset px-2.5 py-1.5 rounded-lg font-medium bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">Clean: "three"</button>
+            <button type="button" data-preset="three_0db" class="demo-preset px-2.5 py-1.5 rounded-lg font-medium bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">0 dB Noise: "three"</button>
+            <button type="button" data-preset="tree_m5db" class="demo-preset px-2.5 py-1.5 rounded-lg font-medium bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">−5 dB Traffic: "tree"</button>
+          </div>
+        </div>
+
+        <div id="demo-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-[var(--foreground)]">Fixed Log-Mel Filterbank Activations (80 × 100)</span>
+              <span class="text-[var(--muted-foreground)]">Fixed auditory grid</span>
+            </div>
+            <canvas id="canvas-demo-mel" data-height="120" style="height: 120px;" class="canvas-frame rounded-lg border border-[var(--border)] bg-[var(--content)]"></canvas>
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-[var(--foreground)]">Learned SincNet Bandpass Activations (80 × 100)</span>
+              <span class="text-[var(--muted-foreground)]">Task-adapted bands</span>
+            </div>
+            <canvas id="canvas-demo-sinc" data-height="120" style="height: 120px;" class="canvas-frame rounded-lg border border-[var(--border)] bg-[var(--content)]"></canvas>
+          </div>
+        </div>
+        <div id="demo-insight" class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-3 text-xs text-[var(--muted-foreground)]"></div>
+      </div>
+
+      <!-- Voice-Controlled Snake Demo Mode -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[var(--foreground)]">Demo Mode 2: Voice-Controlled Snake (Latency &amp; Noise Stress Game)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Maps six GSC v2 commands (<code class="text-[var(--code-foreground)]">up</code>, <code class="text-[var(--code-foreground)]">down</code>, <code class="text-[var(--code-foreground)]">left</code>, <code class="text-[var(--code-foreground)]">right</code>, <code class="text-[var(--code-foreground)]">stop</code>, <code class="text-[var(--code-foreground)]">go</code>) directly into a real-time Snake game, making model latency and noise errors immediately tangible.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="snake-model" class="rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-1.5">
+              <option value="mel">Model 2: Mel-Conformer (~4 ms)</option>
+              <option value="sinc">Model 3: SincNet-Conformer (~6 ms)</option>
+              <option value="whisper">Model 4: Whisper-tiny (~260 ms lag)</option>
+              <option value="hmm_noisy">Model 1: GMM-HMM @ 0 dB (misfires)</option>
+            </select>
+            <button type="button" id="snake-toggle" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">
+              Play ("go")
+            </button>
+            <button type="button" id="snake-reset" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-7 space-y-2">
+            <canvas id="canvas-snake" data-height="240" style="height: 240px;" class="canvas-frame rounded-lg border border-[var(--border)] bg-[var(--content)]"></canvas>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>Score: <strong id="snake-score" class="font-mono text-[var(--foreground)]">0</strong> • Status: <strong id="snake-status" class="text-[var(--foreground)]">Paused</strong></span>
+              <span id="snake-cmd-log" class="font-mono">Waiting for command...</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-3 text-xs">
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-2">
+              <div class="font-semibold text-[var(--foreground)]">Simulated Voice Commands (or WASD while playing)</div>
+              <div class="grid grid-cols-3 gap-1.5 max-w-[230px] mx-auto pt-1">
+                <div></div>
+                <button type="button" data-dir="up" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"up"</button>
+                <div></div>
+                <button type="button" data-dir="left" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"left"</button>
+                <button type="button" data-dir="down" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"down"</button>
+                <button type="button" data-dir="right" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"right"</button>
+              </div>
+              <div class="flex justify-center gap-2 pt-1">
+                <button type="button" data-dir="stop" class="snake-cmd px-3 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono text-[var(--warning)]">"stop"</button>
+                <button type="button" data-dir="go" class="snake-cmd px-3 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono text-[var(--success)]">"go"</button>
+              </div>
+            </div>
+
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1.5">
+              <div class="font-semibold text-[var(--foreground)]">On-Device Speech Control Engineering</div>
+              <ul class="text-[var(--muted-foreground)] space-y-1 list-disc pl-4">
+                <li><strong>Zero Extra Training:</strong> Reuses the exact 35-class streaming ring buffer, filtering output probabilities onto <code class="text-[var(--code-foreground)]">{up, down, left, right, stop, go}</code>.</li>
+                <li><strong>Confidence &amp; Debounce:</strong> Trigger turn only when <span class="math-inline">P(w) &gt; 0.65</span> with a 350 ms cooldown + 180° self-reversal guard so one utterance fires cleanly once.</li>
+                <li><strong>Why It Hits Hard in Class:</strong> Switching live from Mel/SincNet (~5 ms) to Whisper-tiny (~260 ms lag) visibly causes wall crashes; turning on 0 dB noise exposes GMM-HMM misclassifications mid-game.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Presentation Runbook -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+        <h2 class="text-base font-bold text-[var(--foreground)]">Demo Runbook &amp; Reliability Safeguards</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <details class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3" open>
+            <summary class="font-semibold text-[var(--foreground)] flex items-center gap-2">
+              <span class="chev">▸</span> Robustness &amp; Fallback Controls
+            </summary>
+            <ul class="mt-2 space-y-1.5 text-[var(--muted-foreground)] list-disc pl-4">
+              <li><strong>Replay + SNR Slider Toggle:</strong> Switches input from live mic to held-out test clips (<code class="text-[var(--code-foreground)]">"tree"</code>, <code class="text-[var(--code-foreground)]">"three"</code>, <code class="text-[var(--code-foreground)]">"stop"</code>) mixed dynamically with street noise from 20 dB down to −5 dB.</li>
+              <li><strong>Startup MPS Warmup:</strong> Execute 3 dummy forward passes at launch so Metal shaders compile prior to live demonstration.</li>
+              <li><strong>Live RMS Gate Slider:</strong> Adjusts the silence energy threshold on the fly for room HVAC or projector noise floors.</li>
+            </ul>
+          </details>
+          <details class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3" open>
+            <summary class="font-semibold text-[var(--foreground)] flex items-center gap-2">
+              <span class="chev">▸</span> 3-Minute Live Walkthrough (Dec 3)
+            </summary>
+            <ol class="mt-2 space-y-1.5 text-[var(--muted-foreground)] list-decimal pl-4">
+              <li><strong>Clean Live Voice (30 s):</strong> Speak <code class="text-[var(--code-foreground)]">"yes"</code>, <code class="text-[var(--code-foreground)]">"stop"</code>, <code class="text-[var(--code-foreground)]">"tree"</code>, <code class="text-[var(--code-foreground)]">"three"</code>—highlight latency contrast (Conformers ~4 ms vs. Whisper ~80–250 ms) and the high-frequency fricative onset band.</li>
+              <li><strong>Controlled Noise Sweep (60 s):</strong> Switch to Replay mode on <code class="text-[var(--code-foreground)]">"three"</code> and sweep SNR from 20 dB → 0 dB → −5 dB to show GMM-HMM degradation versus Conformer and Whisper resilience.</li>
+              <li><strong>Analysis Link (30 s):</strong> Connect live filter activations directly to offline JSD filter-shift and layer-wise probing results.</li>
+            </ol>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: SCHEDULE ==================== -->
+    <section id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" class="main-panel hidden space-y-5">
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[var(--foreground)]">Execution Schedule (Nov 22 → Dec 3 → Dec 10)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Phase 1 targets the <strong>Dec 3 Presentation + Live Demo</strong>; Phase 2 completes multi-seed statistics, deep probing, and the <strong>Dec 10 Final Report</strong>.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-0.5">
+              <button type="button" data-filter="all" class="sched-filter px-2.5 py-1 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">All</button>
+              <button type="button" data-filter="todo" class="sched-filter px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]">Remaining</button>
+              <button type="button" data-filter="done" class="sched-filter px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]">Done</button>
+            </div>
+            <button type="button" id="btn-export-sched" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:opacity-80">
+              Copy Progress
+            </button>
+            <button type="button" id="btn-import-sched" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:opacity-80">
+              Load
+            </button>
+            <button type="button" id="btn-reset-sched" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div id="storage-status" class="text-xs text-[var(--muted-foreground)] flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2">
+          <span id="storage-status-text">Checking storage persistence...</span>
+          <span id="copy-feedback" class="font-mono text-[var(--success)]"></span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1.5">
+            <div class="flex justify-between font-semibold">
+              <span class="text-[var(--foreground)]">Phase 1: Build, Experiments &amp; Live Demo (Nov 22 – Dec 3)</span>
+              <span id="phase1-pct" class="font-mono text-[var(--warning)]">0%</span>
+            </div>
+            <div class="h-2 rounded-full bg-[var(--border)] overflow-hidden">
+              <div id="phase1-bar" class="h-full bg-[var(--warning)] transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1.5">
+            <div class="flex justify-between font-semibold">
+              <span class="text-[var(--foreground)]">Phase 2: Multi-Seed Polish &amp; Final Report (Dec 4 – Dec 10)</span>
+              <span id="phase2-pct" class="font-mono text-[var(--primary)]">0%</span>
+            </div>
+            <div class="h-2 rounded-full bg-[var(--border)] overflow-hidden">
+              <div id="phase2-bar" class="h-full bg-[var(--primary)] transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Task Lists -->
+      <div id="schedule-container" class="space-y-4"></div>
+
+      <!-- Compute Budget Reference -->
+      <details class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 text-xs">
+        <summary class="text-sm font-bold text-[var(--foreground)] flex items-center gap-2">
+          <span class="chev">▸</span> Compute Budget Reference (MacBook Pro M5 Max, 48 GB)
+        </summary>
+        <div class="mt-3 overflow-x-auto thin-scroll">
+          <table class="w-full text-left border-collapse min-w-[580px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-4 font-semibold">Model / Run</th>
+                <th class="py-2 pr-4 font-semibold">Device</th>
+                <th class="py-2 pr-4 font-semibold">Compute / Epoch</th>
+                <th class="py-2 pr-4 font-semibold">Est. Time (100 Epochs)</th>
+                <th class="py-2 font-semibold">Notes</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)] text-[var(--muted-foreground)]">
+              <tr>
+                <td class="py-2 pr-4 font-medium text-[var(--foreground)]">GMM-HMM (35 words + sil)</td>
+                <td class="py-2 pr-4">M5 Max CPU (18 cores)</td>
+                <td class="py-2 pr-4 font-mono">—</td>
+                <td class="py-2 pr-4 font-mono">~3–5 min total</td>
+                <td class="py-2">Parallelized 1 word HMM per core via multiprocessing.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-medium text-[var(--foreground)]">Mel-Conformer (d=80, ~364k)</td>
+                <td class="py-2 pr-4">M5 Max MPS</td>
+                <td class="py-2 pr-4 font-mono">~23 TFLOPs</td>
+                <td class="py-2 pr-4 font-mono">~8–15 min</td>
+                <td class="py-2">3 seeds ≈ 30–45 min total.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-medium text-[var(--foreground)]">SincNet-Conformer (stride=1, K=401)</td>
+                <td class="py-2 pr-4">M5 Max MPS</td>
+                <td class="py-2 pr-4 font-mono">~280 TFLOPs</td>
+                <td class="py-2 pr-4 font-mono">~45–90 min (FP32) / ~20–35 min (FP16)</td>
+                <td class="py-2">Profile Epoch 1 on Day 1; use FP16 autocast (keeping cutoffs in FP32) if FP32 &gt; 60 s/epoch.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-medium text-[var(--foreground)]">Whisper-tiny (Frozen + Linear)</td>
+                <td class="py-2 pr-4">M5 Max MPS</td>
+                <td class="py-2 pr-4 font-mono">Pre-extracted</td>
+                <td class="py-2 pr-4 font-mono">~5–10 min extract + &lt; 1 min head</td>
+                <td class="py-2">Cache first 50 active encoder frames per clip on disk; batch zero-shot test decoding across SNRs.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <footer class="text-center text-xs text-[var(--muted-foreground)] pb-4 pt-1">
+      Living Project Document • Tracked in <code class="text-[var(--code-foreground)]">docs/index.html</code> • Updated Nov 22, 2026
+    </footer>
+  </div>
+
+  <!-- ==================== INLINE INTERACTIVE LOGIC ==================== -->
+  <script>
+    (function () {
+      // ---------- Commit-friendly baseline done task IDs ----------
+      const INITIAL_DONE_IDS = [];
+
+      // ---------- Theme token reader for Canvas ----------
+      function getThemeColors() {
+        const s = getComputedStyle(document.documentElement);
+        const read = (name, fallback) => (s.getPropertyValue(name) || '').trim() || fallback;
+        return {
+          fg: read('--foreground', '#e5e7eb'),
+          muted: read('--muted-foreground', '#9ca3af'),
+          border: read('--border', '#374151'),
+          content: read('--content', '#111827'),
+          primary: read('--primary', '#3b82f6'),
+          accent: read('--accent', '#a855f7'),
+          success: read('--success', '#22c55e'),
+          warning: read('--warning', '#f59e0b'),
+          error: read('--error', '#ef4444'),
+          c1: read('--chart-1', '#3b82f6'),
+          c2: read('--chart-2', '#10b981'),
+          c3: read('--chart-3', '#f59e0b'),
+          c4: read('--chart-4', '#ef4444'),
+          c5: read('--chart-5', '#8b5cf6'),
+          c6: read('--chart-6', '#06b6d4'),
+        };
+      }
+
+      // Retina-safe fixed-height canvas setup (NEVER reads mutated canvas.height attribute!)
+      function setupCanvas(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const w = Math.max(260, Math.floor(canvas.clientWidth || (canvas.parentElement ? canvas.parentElement.clientWidth : 600) || 600));
+        const h = parseInt(canvas.dataset.height, 10) || 200;
+        canvas.style.width = '100%';
+        canvas.style.height = `${h}px`;
+        const targetW = Math.round(w * dpr);
+        const targetH = Math.round(h * dpr);
+        if (canvas.width !== targetW) canvas.width = targetW;
+        if (canvas.height !== targetH) canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      // ---------- Multi-layer State Persistence (localStorage + URL hash + window.name) ----------
+      const STORAGE_KEY = 'speech_conformer_living_doc_v2';
+      let storageBackend = 'memory';
+
+      function parseHashState() {
+        try {
+          const raw = (window.location.hash || '').replace(/^#/, '');
+          if (!raw) return null;
+          const params = new URLSearchParams(raw);
+          const doneParam = params.get('done');
+          const tabParam = params.get('tab');
+          const out = {};
+          if (doneParam !== null) {
+            out.done = {};
+            doneParam.split(',').filter(Boolean).forEach((id) => { out.done[id] = true; });
+          }
+          if (tabParam) out.tab = tabParam;
+          return Object.keys(out).length ? out : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function loadPersistedState() {
+        const base = { done: {}, tab: 'overview' };
+        INITIAL_DONE_IDS.forEach((id) => { base.done[id] = true; });
+
+        // 1. Try localStorage
+        try {
+          const probe = '__storage_probe__';
+          localStorage.setItem(probe, '1');
+          localStorage.removeItem(probe);
+          storageBackend = 'localStorage';
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              if (parsed.done) base.done = Object.assign({}, base.done, parsed.done);
+              if (parsed.tab) base.tab = parsed.tab;
+            }
+          }
+        } catch (_) {
+          // 2. Fallback to window.name (survives same-tab refresh even in sandboxed iframes)
+          try {
+            if (window.name && window.name.startsWith('SPEECH_DOC:')) {
+              const parsed = JSON.parse(window.name.slice('SPEECH_DOC:'.length));
+              if (parsed && typeof parsed === 'object') {
+                if (parsed.done) base.done = Object.assign({}, base.done, parsed.done);
+                if (parsed.tab) base.tab = parsed.tab;
+              }
+            }
+            storageBackend = 'window.name';
+          } catch (_) {
+            storageBackend = 'memory';
+          }
+        }
+
+        // 3. URL hash overrides if present
+        const hashState = parseHashState();
+        if (hashState) {
+          if (hashState.done) base.done = Object.assign({}, base.done, hashState.done);
+          if (hashState.tab) base.tab = hashState.tab;
+        }
+        return base;
+      }
+
+      const appState = loadPersistedState();
+
+      function savePersistedState() {
+        const payload = JSON.stringify({ done: appState.done, tab: appState.tab });
+        let savedLocal = false;
+        try {
+          localStorage.setItem(STORAGE_KEY, payload);
+          savedLocal = true;
+          storageBackend = 'localStorage';
+        } catch (_) {}
+
+        try {
+          window.name = 'SPEECH_DOC:' + payload;
+          if (!savedLocal) storageBackend = 'window.name';
+        } catch (_) {}
+
+        try {
+          const doneIds = Object.keys(appState.done).filter((k) => appState.done[k]);
+          const params = new URLSearchParams();
+          if (appState.tab) params.set('tab', appState.tab);
+          if (doneIds.length) params.set('done', doneIds.join(','));
+          const nextHash = '#' + params.toString();
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', nextHash);
+          } else {
+            window.location.hash = nextHash;
+          }
+        } catch (_) {}
+
+        updateStorageBanner();
+      }
+
+      function updateStorageBanner() {
+        const el = document.getElementById('storage-status-text');
+        if (!el) return;
+        if (storageBackend === 'localStorage') {
+          el.textContent = 'Persistence active: Saved automatically in browser localStorage + URL hash.';
+        } else if (storageBackend === 'window.name') {
+          el.textContent = 'Sandboxed preview: Checkmarks persist across refreshes in this pane (for permanent multi-session save, open docs/index.html directly or use Copy Progress).';
+        } else {
+          el.textContent = 'Memory-only preview: Use Copy Progress to save checkmarks or open docs/index.html directly in your browser.';
+        }
+      }
+
+      // ---------- Dynamic Deadlines ----------
+      (function updateCountdowns() {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const pres = new Date(2026, 11, 3);   // Dec 3, 2026
+        const rep = new Date(2026, 11, 10);   // Dec 10, 2026
+        const fmt = (target) => {
+          const diff = Math.round((target - today) / 86400000);
+          if (diff > 1) return `${diff} days left`;
+          if (diff === 1) return 'Tomorrow!';
+          if (diff === 0) return 'Today!';
+          return `${Math.abs(diff)}d ago`;
+        };
+        document.getElementById('countdown-pres').textContent = fmt(pres);
+        document.getElementById('countdown-report').textContent = fmt(rep);
+      })();
+
+      // ---------- Main Tab System (WAI-ARIA + Keyboard) ----------
+      const mainTabs = Array.from(document.querySelectorAll('.main-tab'));
+      const mainPanels = Array.from(document.querySelectorAll('.main-panel'));
+
+      function setActiveMainTab(tabName, persist = true) {
+        const valid = mainTabs.some((b) => b.dataset.tab === tabName) ? tabName : 'overview';
+        if (valid !== 'demo' && typeof setSnakeRunning === 'function' && snakeRunning) {
+          clearSnakePending();
+          setSnakeRunning(false);
+        }
+        mainTabs.forEach((btn) => {
+          const active = btn.dataset.tab === valid;
+          btn.setAttribute('aria-selected', String(active));
+          btn.className = 'main-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ' +
+            (active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+              : 'text-[var(--muted-foreground)] hover:bg-[var(--content)] hover:text-[var(--foreground)]');
+        });
+        mainPanels.forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== `panel-${valid}`);
+        });
+        appState.tab = valid;
+        if (persist) savePersistedState();
+        requestAnimationFrame(redrawAllCanvases);
+      }
+
+      mainTabs.forEach((btn, idx) => {
+        btn.addEventListener('click', () => setActiveMainTab(btn.dataset.tab));
+        btn.addEventListener('keydown', (e) => {
+          let target = null;
+          if (e.key === 'ArrowRight') target = mainTabs[(idx + 1) % mainTabs.length];
+          else if (e.key === 'ArrowLeft') target = mainTabs[(idx - 1 + mainTabs.length) % mainTabs.length];
+          else if (e.key === 'Home') target = mainTabs[0];
+          else if (e.key === 'End') target = mainTabs[mainTabs.length - 1];
+          if (target) {
+            e.preventDefault();
+            target.focus();
+            setActiveMainTab(target.dataset.tab);
+          }
+        });
+      });
+
+      // ---------- Sub-Tab Helper ----------
+      function initSubTabs(group) {
+        const tabs = Array.from(document.querySelectorAll(`.sub-tab-${group}`));
+        const panels = Array.from(document.querySelectorAll(`.sub-panel-${group}`));
+        function activate(targetId) {
+          tabs.forEach((btn) => {
+            const active = btn.dataset.target === targetId;
+            btn.setAttribute('aria-selected', String(active));
+            btn.className = `sub-tab-${group} px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ` +
+              (active
+                ? 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]'
+                : 'text-[var(--muted-foreground)] hover:bg-[var(--content)] hover:text-[var(--foreground)]');
+          });
+          panels.forEach((p) => p.classList.toggle('hidden', p.id !== targetId));
+          requestAnimationFrame(redrawAllCanvases);
+        }
+        tabs.forEach((btn, idx) => {
+          btn.addEventListener('click', () => activate(btn.dataset.target));
+          btn.addEventListener('keydown', (e) => {
+            let target = null;
+            if (e.key === 'ArrowRight') target = tabs[(idx + 1) % tabs.length];
+            else if (e.key === 'ArrowLeft') target = tabs[(idx - 1 + tabs.length) % tabs.length];
+            else if (e.key === 'Home') target = tabs[0];
+            else if (e.key === 'End') target = tabs[tabs.length - 1];
+            if (target) {
+              e.preventDefault();
+              target.focus();
+              activate(target.dataset.target);
+            }
+          });
+        });
+        if (tabs.length) activate(tabs[0].dataset.target);
+      }
+      initSubTabs('dsp');
+      initSubTabs('exp');
+
+      // ---------- DATASET: 12-Class vs 35-Class Explorer ----------
+      const CORE_10 = ['yes', 'no', 'up', 'down', 'left', 'right', 'on', 'off', 'stop', 'go'];
+      const OTHER_25 = [
+        'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+        'tree', 'bed', 'bird', 'cat', 'dog', 'happy', 'house', 'marvin', 'sheila', 'wow',
+        'backward', 'forward', 'follow', 'learn', 'visual'
+      ];
+      let currentProto = 35;
+
+      function renderProtoExplorer() {
+        const b35 = document.getElementById('btn-proto-35');
+        const b12 = document.getElementById('btn-proto-12');
+        b35.className = 'px-3 py-1.5 rounded-md font-medium transition-colors ' +
+          (currentProto === 35 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]');
+        b12.className = 'px-3 py-1.5 rounded-md font-medium transition-colors ' +
+          (currentProto === 12 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]');
+
+        const summary = document.getElementById('proto-summary');
+        const grid = document.getElementById('word-grid');
+        grid.innerHTML = '';
+
+        if (currentProto === 35) {
+          summary.innerHTML = '<strong class="text-[var(--foreground)]">35-Class (Primary Benchmark):</strong> Every spoken word is its own class, evaluating phonetic discrimination cleanly without a catch-all rejection bucket—including <code class="text-[var(--code-foreground)]">"tree"</code> vs. <code class="text-[var(--code-foreground)]">"three"</code>.';
+          [...CORE_10, ...OTHER_25].forEach((w) => {
+            const isMinimal = w === 'tree' || w === 'three';
+            const chip = document.createElement('span');
+            chip.className = 'px-2.5 py-1 rounded-md text-xs font-mono border ' + (isMinimal
+              ? 'border-[var(--warning)] bg-[var(--content)] text-[var(--warning)] font-bold'
+              : 'border-[var(--border)] bg-[var(--content)] text-[var(--foreground)]');
+            chip.textContent = isMinimal ? `${w} ★` : w;
+            grid.appendChild(chip);
+          });
+        } else {
+          summary.innerHTML = '<strong class="text-[var(--foreground)]">12-Class (Clean Literature Anchor):</strong> 10 core commands + <code class="text-[var(--code-foreground)]">unknown</code> (25 faded words merged) + <code class="text-[var(--code-foreground)]">silence</code>. Both <code class="text-[var(--code-foreground)]">"tree"</code> and <code class="text-[var(--code-foreground)]">"three"</code> collapse into <code class="text-[var(--code-foreground)]">unknown</code>.';
+          CORE_10.forEach((w) => {
+            const chip = document.createElement('span');
+            chip.className = 'px-2.5 py-1 rounded-md text-xs font-mono border border-[var(--primary)] bg-[var(--content)] text-[var(--primary)] font-semibold';
+            chip.textContent = w;
+            grid.appendChild(chip);
+          });
+          ['unknown (25 words)', 'silence (_bg_noise_)'].forEach((special) => {
+            const chip = document.createElement('span');
+            chip.className = 'px-2.5 py-1 rounded-md text-xs font-mono border border-[var(--accent)] bg-[var(--content)] text-[var(--accent)] font-semibold';
+            chip.textContent = special;
+            grid.appendChild(chip);
+          });
+          OTHER_25.forEach((w) => {
+            const isMinimal = w === 'tree' || w === 'three';
+            const chip = document.createElement('span');
+            chip.className = 'px-2 py-1 rounded-md text-xs font-mono border border-dashed ' + (isMinimal
+              ? 'border-[var(--warning)] text-[var(--warning)] opacity-85 line-through'
+              : 'border-[var(--border)] text-[var(--muted-foreground)] opacity-55');
+            chip.textContent = isMinimal ? `${w} → unknown` : w;
+            grid.appendChild(chip);
+          });
+        }
+      }
+      document.getElementById('btn-proto-35').addEventListener('click', () => { currentProto = 35; renderProtoExplorer(); });
+      document.getElementById('btn-proto-12').addEventListener('click', () => { currentProto = 12; renderProtoExplorer(); });
+      renderProtoExplorer();
+
+      // ---------- DATASET: Interactive SNR Canvas ----------
+      const N_SNR = 520;
+      const cleanWave = new Float32Array(N_SNR);
+      const whiteNoise = new Float32Array(N_SNR);
+      const pinkNoise = new Float32Array(N_SNR);
+      let seed = 1337;
+      function rand() {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      }
+      function randn() {
+        return Math.sqrt(-2 * Math.log(Math.max(1e-6, rand()))) * Math.cos(2 * Math.PI * rand());
+      }
+      let sigPow = 0, wPow = 0, pPow = 0, pinkState = 0;
+      for (let i = 0; i < N_SNR; i++) {
+        const t = i / N_SNR;
+        let s = 0;
+        if (t > 0.16 && t <= 0.32) {
+          const env = Math.sin(Math.PI * (t - 0.16) / 0.16);
+          s = 0.22 * env * randn();
+        } else if (t > 0.32 && t <= 0.74) {
+          const env = Math.sin(Math.PI * (t - 0.32) / 0.42);
+          s = env * (0.72 * Math.sin(2 * Math.PI * 24 * t) + 0.35 * Math.sin(2 * Math.PI * 57 * t) + 0.15 * Math.sin(2 * Math.PI * 91 * t));
+        }
+        cleanWave[i] = s;
+        sigPow += s * s;
+
+        const wv = randn();
+        whiteNoise[i] = wv;
+        wPow += wv * wv;
+
+        pinkState = 0.78 * pinkState + 0.22 * wv;
+        pinkNoise[i] = pinkState;
+        pPow += pinkState * pinkState;
+      }
+      sigPow /= N_SNR; wPow /= N_SNR; pPow /= N_SNR;
+
+      function drawSNR() {
+        const canvas = document.getElementById('canvas-snr');
+        if (!canvas || canvas.offsetParent === null) return;
+        const { ctx, w, h } = setupCanvas(canvas);
+        const C = getThemeColors();
+        const snrDb = parseFloat(document.getElementById('snr-slider').value);
+        const nType = document.getElementById('snr-noise-type').value;
+
+        document.getElementById('snr-val').textContent = `${snrDb} dB`;
+        const pRatio = Math.pow(10, snrDb / 10);
+        const rmsRatio = Math.sqrt(pRatio);
+        document.getElementById('snr-power-ratio').textContent = `${pRatio.toFixed(2)}×`;
+        document.getElementById('snr-rms-ratio').textContent = `${rmsRatio.toFixed(2)}×`;
+
+        document.querySelectorAll('.snr-preset').forEach((btn) => {
+          const match = parseInt(btn.dataset.snr, 10) === Math.round(snrDb);
+          btn.className = 'snr-preset px-2 py-1 rounded-md transition-colors ' +
+            (match ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-medium' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]');
+        });
+
+        const reg = document.getElementById('snr-regime');
+        if (snrDb >= 18) { reg.textContent = 'Quiet room'; reg.style.color = C.success; }
+        else if (snrDb >= 8) { reg.textContent = 'Office / fan'; reg.style.color = C.c1; }
+        else if (snrDb >= 0) { reg.textContent = 'Noisy cafe'; reg.style.color = C.warning; }
+        else { reg.textContent = 'Noise > speech'; reg.style.color = C.error; }
+
+        ctx.clearRect(0, 0, w, h);
+        const padL = 40, padR = 14, padT = 24, padB = 26;
+        const pw = w - padL - padR, ph = h - padT - padB;
+        const midY = padT + ph / 2;
+
+        // Compute composite wave & smooth auto-scale peak so extreme negative SNR never clips ugly flat tops
+        const nArr = nType === 'white' ? whiteNoise : pinkNoise;
+        const nPow = nType === 'white' ? wPow : pPow;
+        const scaleNoise = Math.sqrt(sigPow / (pRatio * nPow));
+        const noisy = new Float32Array(N_SNR);
+        let peakAmp = 1.25;
+        for (let i = 0; i < N_SNR; i++) {
+          const v = cleanWave[i] + scaleNoise * nArr[i];
+          noisy[i] = v;
+          if (Math.abs(v) > peakAmp) peakAmp = Math.abs(v);
+        }
+        const yMax = peakAmp * 1.08;
+        const yScale = (ph * 0.46) / yMax;
+        document.getElementById('snr-scale-note').textContent = `Scale: ±${yMax.toFixed(2)}`;
+
+        // Shaded phoneme regions
+        ctx.fillStyle = C.border;
+        ctx.globalAlpha = 0.22;
+        ctx.fillRect(padL + 0.16 * pw, padT, 0.16 * pw, ph);
+        ctx.fillRect(padL + 0.32 * pw, padT, 0.42 * pw, ph);
+        ctx.globalAlpha = 1;
+
+        ctx.font = '12px ui-monospace, monospace';
+        ctx.fillStyle = C.muted;
+        ctx.fillText('/θ/ onset', padL + 0.165 * pw, padT - 6);
+        ctx.fillText('Vowel /iː/', padL + 0.46 * pw, padT - 6);
+
+        // Zero & ±1.0 reference lines
+        ctx.strokeStyle = C.border;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, midY);
+        ctx.lineTo(w - padR, midY);
+        ctx.stroke();
+
+        ctx.setLineDash([3, 4]);
+        [1, -1].forEach((lvl) => {
+          const yRef = midY - lvl * yScale;
+          if (yRef > padT && yRef < padT + ph) {
+            ctx.beginPath(); ctx.moveTo(padL, yRef); ctx.lineTo(w - padR, yRef); ctx.stroke();
+          }
+        });
+        ctx.setLineDash([]);
+
+        // Clipped plot region
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padL, padT, pw, ph);
+        ctx.clip();
+
+        // Noisy wave
+        ctx.strokeStyle = C.c4;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        for (let i = 0; i < N_SNR; i++) {
+          const x = padL + (i / (N_SNR - 1)) * pw;
+          const y = midY - noisy[i] * yScale;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Clean wave overlay
+        ctx.strokeStyle = C.c1;
+        ctx.lineWidth = 1.65;
+        ctx.beginPath();
+        for (let i = 0; i < N_SNR; i++) {
+          const x = padL + (i / (N_SNR - 1)) * pw;
+          const y = midY - cleanWave[i] * yScale;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Axis ticks
+        ctx.fillStyle = C.muted;
+        ctx.font = '12px ui-monospace, monospace';
+        ctx.fillText(`+${yMax.toFixed(1)}`, 3, padT + 10);
+        ctx.fillText('0.0', 8, midY + 4);
+        ctx.fillText(`-${yMax.toFixed(1)}`, 3, padT + ph - 2);
+        [0, 0.25, 0.5, 0.75, 1.0].forEach((t) => {
+          ctx.fillText(`${t.toFixed(2)}s`, padL + t * pw - 14, h - 6);
+        });
+      }
+      document.getElementById('snr-slider').addEventListener('input', drawSNR);
+      document.getElementById('snr-noise-type').addEventListener('change', drawSNR);
+      document.querySelectorAll('.snr-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('snr-slider').value = btn.dataset.snr;
+          drawSNR();
+        });
+      });
+
+      // ---------- SPEECH DSP: Source-Filter & Pre-emphasis Canvas ----------
+      // Unit-DC-gain 2-pole Klatt resonator cascaded across 8 vocal-tract formants (16 poles at 16 kHz)
+      const VOWEL_FORMANTS = {
+        ee: [[280, 65], [2250, 110], [3000, 150], [3700, 200], [4600, 260], [5600, 320], [6600, 380], [7500, 420]],
+        ah: [[730, 80], [1090, 100], [2440, 140], [3500, 190], [4500, 250], [5500, 310], [6500, 370], [7500, 420]]
+      };
+
+      function resonatorDb(f, Fk, Bk) {
+        const fs = 16000;
+        const r = Math.exp(-Math.PI * Bk / fs);
+        const w0 = 2 * Math.PI * Fk / fs;
+        const wRad = 2 * Math.PI * f / fs;
+        const re = 1 - 2 * r * Math.cos(w0) * Math.cos(wRad) + r * r * Math.cos(2 * wRad);
+        const im = 2 * r * Math.cos(w0) * Math.sin(wRad) - r * r * Math.sin(2 * wRad);
+        const dcGain = 1 - 2 * r * Math.cos(w0) + r * r;
+        const mag = dcGain / Math.sqrt(re * re + im * im + 1e-12);
+        return 20 * Math.log10(mag + 1e-6);
+      }
+
+      function drawSourceFilter() {
+        const canvas = document.getElementById('canvas-sf');
+        if (!canvas || canvas.offsetParent === null) return;
+        const { ctx, w, h } = setupCanvas(canvas);
+        const C = getThemeColors();
+        const sound = document.getElementById('sf-sound').value;
+        const f0 = parseFloat(document.getElementById('sf-pitch').value);
+        const alpha = parseFloat(document.getElementById('sf-alpha').value);
+        document.getElementById('sf-pitch-val').textContent = sound === 'th' ? 'N/A' : `${f0} Hz`;
+        document.getElementById('sf-alpha-val').textContent = alpha.toFixed(2);
+        document.getElementById('sf-pitch').disabled = (sound === 'th');
+        document.getElementById('sf-pitch-wrap').style.opacity = (sound === 'th') ? '0.45' : '1';
+
+        ctx.clearRect(0, 0, w, h);
+        const padL = 48, padR = 16, padT = 20, padB = 28;
+        const pw = w - padL - padR, ph = h - padT - padB;
+        const fMax = 8000;
+
+        ctx.strokeStyle = C.border;
+        ctx.lineWidth = 1;
+        ctx.font = '12px ui-monospace, monospace';
+        ctx.fillStyle = C.muted;
+        [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000].forEach((f) => {
+          const x = padL + (f / fMax) * pw;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+          ctx.fillText(`${f / 1000}k`, x - 8, h - 8);
+        });
+
+        function envDb(f) {
+          const wRad = 2 * Math.PI * f / 16000;
+          const preMag = Math.sqrt(Math.max(1e-8, 1 - 2 * alpha * Math.cos(wRad) + alpha * alpha));
+          const preDb = 20 * Math.log10(preMag);
+          if (sound === 'ee' || sound === 'ah') {
+            // Net glottal flow (-12 dB/oct) + lip radiation (+6 dB/oct) ≈ -6 dB/oct
+            const netTilt = -6 * Math.log2(1 + f / 250);
+            let vtDb = 0;
+            const fmts = VOWEL_FORMANTS[sound];
+            for (let k = 0; k < fmts.length; k++) {
+              vtDb += resonatorDb(f, fmts[k][0], fmts[k][1]);
+            }
+            return netTilt + vtDb + preDb;
+          } else {
+            const hp = -28 / (1 + Math.pow(f / 3400, 2.5));
+            return hp + resonatorDb(f, 5600, 1800) + preDb - 26;
+          }
+        }
+
+        const minDb = -65, maxDb = 20;
+        const mapY = (db) => padT + (1 - (Math.max(minDb, Math.min(maxDb, db)) - minDb) / (maxDb - minDb)) * ph;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padL, padT, pw, ph);
+        ctx.clip();
+
+        if (sound !== 'th') {
+          ctx.strokeStyle = C.c1;
+          ctx.globalAlpha = 0.65;
+          ctx.lineWidth = 1.3;
+          for (let f = f0; f <= fMax; f += f0) {
+            const x = padL + (f / fMax) * pw;
+            const y = mapY(envDb(f));
+            ctx.beginPath();
+            ctx.moveTo(x, padT + ph);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.strokeStyle = C.c3;
+          ctx.globalAlpha = 0.75;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          for (let i = 0; i <= 260; i++) {
+            const f = (i / 260) * fMax;
+            const jitter = Math.sin(i * 19.3) * 5 + Math.cos(i * 7.1) * 4;
+            const x = padL + (f / fMax) * pw;
+            const y = mapY(envDb(f) + jitter);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.strokeStyle = C.c4;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i <= 240; i++) {
+          const f = 40 + (i / 240) * (fMax - 40);
+          const x = padL + (f / fMax) * pw;
+          const y = mapY(envDb(f));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        if (sound !== 'th') {
+          const formants = sound === 'ee' ? [280, 2250, 3000] : [730, 1090, 2440];
+          ctx.fillStyle = C.fg;
+          ctx.font = 'bold 12px ui-monospace, monospace';
+          formants.forEach((fk, idx) => {
+            const x = padL + (fk / fMax) * pw;
+            const y = mapY(envDb(fk));
+            ctx.fillText(`F${idx + 1}`, x - 7, Math.max(padT + 12, y - 6));
+          });
+        } else {
+          ctx.fillStyle = C.warning;
+          ctx.font = 'bold 12px ui-monospace, monospace';
+          ctx.fillText('Turbulent fricative band (4–8 kHz)', padL + 0.48 * pw, padT + 16);
+        }
+
+        ctx.fillStyle = C.muted;
+        ctx.font = '12px ui-monospace, monospace';
+        ctx.fillText('+15dB', 3, mapY(15) + 4);
+        ctx.fillText('-25dB', 3, mapY(-25) + 4);
+        ctx.fillText('-60dB', 3, mapY(-60) + 4);
+      }
+      ['sf-sound', 'sf-pitch', 'sf-alpha'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', drawSourceFilter);
+        document.getElementById(id).addEventListener('change', drawSourceFilter);
+      });
+
+      // ---------- SPEECH DSP: Mel vs Linear Filterbank Canvas ----------
+      let fbMode = 'mel';
+      function hzToMel(f) { return 2595 * Math.log10(1 + f / 700); }
+      function melToHz(m) { return 700 * (Math.pow(10, m / 2595) - 1); }
+
+      function drawMelFilterbank() {
+        const canvas = document.getElementById('canvas-mel');
+        if (!canvas || canvas.offsetParent === null) return;
+        const { ctx, w, h } = setupCanvas(canvas);
+        const C = getThemeColors();
+        const M = parseInt(document.getElementById('fb-count').value, 10);
+        document.getElementById('fb-count-val').textContent = String(M);
+
+        document.getElementById('fb-mel').className = 'px-2.5 py-1 rounded-md font-medium ' +
+          (fbMode === 'mel' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]');
+        document.getElementById('fb-lin').className = 'px-2.5 py-1 rounded-md font-medium ' +
+          (fbMode === 'lin' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]');
+
+        ctx.clearRect(0, 0, w, h);
+        const padL = 24, padR = 16, padT = 18, padB = 28;
+        const pw = w - padL - padR, ph = h - padT - padB;
+        const fMax = 8000;
+
+        ctx.strokeStyle = C.border;
+        ctx.lineWidth = 1;
+        ctx.fillStyle = C.muted;
+        ctx.font = '12px ui-monospace, monospace';
+        [0, 1000, 2000, 4000, 6000, 8000].forEach((f) => {
+          const x = padL + (f / fMax) * pw;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+          ctx.fillText(`${f / 1000}k`, x - 8, h - 8);
+        });
+
+        const pts = [];
+        for (let i = 0; i < M + 2; i++) {
+          const frac = i / (M + 1);
+          pts.push(fbMode === 'mel' ? melToHz(frac * hzToMel(fMax)) : frac * fMax);
+        }
+
+        const palette = [C.c1, C.c2, C.c3, C.c5, C.c6];
+        let below2k = 0;
+        for (let m = 0; m < M; m++) {
+          const fL = pts[m], fC = pts[m + 1], fR = pts[m + 2];
+          if (fC <= 2000) below2k++;
+          const xL = padL + (fL / fMax) * pw;
+          const xC = padL + (fC / fMax) * pw;
+          const xR = padL + (fR / fMax) * pw;
+          ctx.strokeStyle = palette[m % palette.length];
+          ctx.lineWidth = M > 45 ? 1.0 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(xL, padT + ph);
+          ctx.lineTo(xC, padT + 6);
+          ctx.lineTo(xR, padT + ph);
+          ctx.stroke();
+        }
+
+        const lowBW = Math.round(pts[2] - pts[0]);
+        const highBW = Math.round(pts[M + 1] - pts[M - 1]);
+        document.getElementById('mel-readout').innerHTML = `
+          <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-2.5">
+            <span class="text-[var(--muted-foreground)]">Filters centered ≤ 2 kHz:</span>
+            <strong class="font-mono text-[var(--foreground)] ml-1">${below2k} / ${M} (${Math.round(100 * below2k / M)}%)</strong>
+          </div>
+          <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-2.5">
+            <span class="text-[var(--muted-foreground)]">Lowest filter width:</span>
+            <strong class="font-mono text-[var(--foreground)] ml-1">${lowBW} Hz</strong>
+          </div>
+          <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-2.5">
+            <span class="text-[var(--muted-foreground)]">Highest filter width:</span>
+            <strong class="font-mono text-[var(--foreground)] ml-1">${highBW} Hz</strong>
+          </div>`;
+      }
+      document.getElementById('fb-mel').addEventListener('click', () => { fbMode = 'mel'; drawMelFilterbank(); });
+      document.getElementById('fb-lin').addEventListener('click', () => { fbMode = 'lin'; drawMelFilterbank(); });
+      document.getElementById('fb-count').addEventListener('input', drawMelFilterbank);
+
+      // ---------- SPEECH DSP: Interactive HMM Alignment ----------
+      const HMM_STATES = [
+        { name: 'S1: Lead Sil', color: 'var(--muted-foreground)' },
+        { name: 'S2: /θ/ ("th")', color: 'var(--chart-3)' },
+        { name: 'S3: /r/', color: 'var(--chart-5)' },
+        { name: 'S4: /iː/ ("ee")', color: 'var(--chart-1)' },
+        { name: 'S5: Trail Sil', color: 'var(--muted-foreground)' }
+      ];
+      const HMM_DUR = {
+        fast:   { frames: [32, 7, 8, 20, 33], note: 'Fast rate (~0.35 s word): States S2–S4 take fewer self-loops; boundary silence states absorb the remaining 65 frames.' },
+        normal: { frames: [22, 11, 13, 31, 23], note: 'Normal rate (~0.55 s word): Balanced self-loop durations across /θ/, /r/, and /iː/.' },
+        slow:   { frames: [10, 16, 18, 46, 10], note: 'Slow rate (~0.80 s word): State S4 (/iː/) occupies 46 consecutive 10 ms frames via self-loops without altering model topology.' }
+      };
+
+      function renderHMM(speed) {
+        document.querySelectorAll('.hmm-speed').forEach((b) => {
+          const active = b.dataset.speed === speed;
+          b.className = 'hmm-speed px-2.5 py-1 rounded-md font-medium ' +
+            (active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]');
+        });
+        const d = HMM_DUR[speed];
+        const chain = document.getElementById('hmm-chain');
+        const tl = document.getElementById('hmm-timeline');
+        chain.innerHTML = '';
+        tl.innerHTML = '';
+        HMM_STATES.forEach((st, i) => {
+          const box = document.createElement('div');
+          box.className = 'rounded-lg border border-[var(--border)] bg-[var(--content)] p-2';
+          box.innerHTML = `<div class="font-semibold text-[var(--foreground)]">${st.name}</div><div class="font-mono text-[var(--muted-foreground)] mt-0.5">${d.frames[i]} frames</div><div class="text-xs text-[var(--muted-foreground)]">↻ self-loop</div>`;
+          chain.appendChild(box);
+
+          const seg = document.createElement('div');
+          seg.style.width = `${d.frames[i]}%`;
+          seg.style.background = st.color;
+          seg.style.opacity = (i === 0 || i === 4) ? '0.45' : '0.9';
+          seg.className = 'flex items-center justify-center text-xs font-mono font-bold text-[var(--primary-foreground)] truncate px-1';
+          seg.textContent = d.frames[i] >= 10 ? `S${i + 1}` : '';
+          tl.appendChild(seg);
+        });
+        document.getElementById('hmm-caption').textContent = d.note;
+      }
+      document.querySelectorAll('.hmm-speed').forEach((b) => b.addEventListener('click', () => renderHMM(b.dataset.speed)));
+      renderHMM('normal');
+
+      // ---------- EXPERIMENTS: Interactive SincNet Kernel & Freq Response ----------
+      let sincK = 401;
+      function sincNorm(x) {
+        if (Math.abs(x) < 1e-8) return 1.0;
+        return Math.sin(Math.PI * x) / (Math.PI * x);
+      }
+
+      function drawSincNet() {
+        const cTime = document.getElementById('canvas-sinc-time');
+        const cFreq = document.getElementById('canvas-sinc-freq');
+        if (!cTime || cTime.offsetParent === null) return;
+        const C = getThemeColors();
+        const fs = 16000;
+        const f1 = parseFloat(document.getElementById('sinc-f1').value);
+        const bw = parseFloat(document.getElementById('sinc-bw').value);
+        const f2 = Math.min(7800, f1 + bw);
+
+        document.getElementById('sinc-f1-val').textContent = `${f1} Hz`;
+        document.getElementById('sinc-bw-val').textContent = `${Math.round(f2 - f1)} Hz`;
+        document.querySelectorAll('.sinc-k').forEach((b) => {
+          const active = parseInt(b.dataset.k, 10) === sincK;
+          b.className = 'sinc-k px-2.5 py-1 rounded-md font-medium ' +
+            (active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]');
+        });
+
+        const half = (sincK - 1) / 2;
+        const f1n = f1 / fs, f2n = f2 / fs;
+        const g = new Float32Array(sincK);
+        let maxAbs = 1e-9;
+        for (let i = 0; i < sincK; i++) {
+          const n = i - half;
+          const ham = 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (sincK - 1));
+          const val = (2 * f2n * sincNorm(2 * f2n * n) - 2 * f1n * sincNorm(2 * f1n * n)) * ham;
+          g[i] = val;
+          if (Math.abs(val) > maxAbs) maxAbs = Math.abs(val);
+        }
+
+        // Time-Domain Kernel
+        {
+          const { ctx, w, h } = setupCanvas(cTime);
+          ctx.clearRect(0, 0, w, h);
+          const padL = 16, padR = 16, padT = 16, padB = 24;
+          const pw = w - padL - padR, ph = h - padT - padB;
+          const midY = padT + ph / 2;
+          ctx.strokeStyle = C.border;
+          ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(w - padR, midY); ctx.stroke();
+
+          ctx.save();
+          ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
+          ctx.strokeStyle = C.c1;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let i = 0; i < sincK; i++) {
+            const x = padL + (i / (sincK - 1)) * pw;
+            const y = midY - (g[i] / maxAbs) * (ph * 0.44);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = C.muted;
+          ctx.font = '12px ui-monospace, monospace';
+          const ms = (sincK / fs * 1000).toFixed(1);
+          ctx.fillText(`-${(ms / 2).toFixed(1)} ms`, padL, h - 6);
+          ctx.fillText(`0 ms (K=${sincK})`, padL + pw * 0.36, h - 6);
+          ctx.fillText(`+${(ms / 2).toFixed(1)} ms`, w - padR - 56, h - 6);
+        }
+
+        // Symmetric DFT Magnitude |G(f)|
+        {
+          const { ctx, w, h } = setupCanvas(cFreq);
+          ctx.clearRect(0, 0, w, h);
+          const padL = 42, padR = 14, padT = 16, padB = 24;
+          const pw = w - padL - padR, ph = h - padT - padB;
+          const fMax = 8000;
+
+          const x1 = padL + (f1 / fMax) * pw;
+          const x2 = padL + (f2 / fMax) * pw;
+          ctx.fillStyle = C.accent;
+          ctx.globalAlpha = 0.16;
+          ctx.fillRect(x1, padT, Math.max(2, x2 - x1), ph);
+          ctx.globalAlpha = 1;
+
+          ctx.strokeStyle = C.border;
+          ctx.lineWidth = 1;
+          ctx.fillStyle = C.muted;
+          ctx.font = '12px ui-monospace, monospace';
+          [0, 2000, 4000, 6000, 8000].forEach((f) => {
+            const x = padL + (f / fMax) * pw;
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+            ctx.fillText(`${f / 1000}k`, x - 8, h - 6);
+          });
+
+          const nPts = 240;
+          const mags = new Float32Array(nPts);
+          let peak = 1e-9;
+          for (let p = 0; p < nPts; p++) {
+            const f = (p / (nPts - 1)) * fMax;
+            const omega = 2 * Math.PI * f / fs;
+            let acc = g[half];
+            for (let k = 1; k <= half; k++) {
+              acc += 2 * g[half + k] * Math.cos(omega * k);
+            }
+            const m = Math.abs(acc);
+            mags[p] = m;
+            if (m > peak) peak = m;
+          }
+
+          const minDb = -60, maxDb = 3;
+          const mapY = (db) => padT + (1 - (Math.max(minDb, Math.min(maxDb, db)) - minDb) / (maxDb - minDb)) * ph;
+
+          ctx.save();
+          ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
+          ctx.strokeStyle = C.c2;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let p = 0; p < nPts; p++) {
+            const x = padL + (p / (nPts - 1)) * pw;
+            const db = 20 * Math.log10(mags[p] / peak + 1e-6);
+            const y = mapY(db);
+            if (p === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = C.muted;
+          ctx.fillText('0 dB', 4, mapY(0) + 4);
+          ctx.fillText('-30', 10, mapY(-30) + 4);
+          ctx.fillText('-60', 10, mapY(-60) + 4);
+        }
+
+        const transHz = Math.round(3.3 * fs / sincK);
+        document.getElementById('sinc-note').innerHTML =
+          `Target passband: <strong>${f1}–${Math.round(f2)} Hz</strong> (shaded). At <em>K</em>=${sincK}, Hamming transition width is ~<strong>${transHz} Hz</strong>. Narrowing BW to 60–100 Hz while toggling <em>K</em>=251 vs. <em>K</em>=401 highlights the sharper roll-off and narrower low-frequency selectivity.`;
+      }
+      ['sinc-f1', 'sinc-bw'].forEach((id) => document.getElementById(id).addEventListener('input', drawSincNet));
+      document.querySelectorAll('.sinc-k').forEach((b) => b.addEventListener('click', () => {
+        sincK = parseInt(b.dataset.k, 10);
+        drawSincNet();
+      }));
+
+      // ---------- DEMO: Interactive Interface Preview (Illustrative Mockup) ----------
+      const DEMO_PRESETS = {
+        tree_clean: {
+          note: 'Illustrative mockup — Clean "tree" (/t r iː/): Sharp broadband stop burst at t ≈ 0.25 s. All four models agree, while Conformers execute ~25× faster than Whisper-tiny.',
+          noiseLevel: 0.05, isThree: false,
+          models: [
+            { name: 'Model 1: GMM-HMM', lane: 'Sync CPU', ms: '2.4 ms', top: [['tree', 88], ['three', 8], ['two', 4]], ok: true },
+            { name: 'Model 2: Mel-Conformer', lane: 'Sync MPS', ms: '3.6 ms', top: [['tree', 97], ['three', 2], ['two', 1]], ok: true },
+            { name: 'Model 3: SincNet-Conf.', lane: 'Sync MPS', ms: '6.1 ms', top: [['tree', 98], ['three', 1], ['two', 1]], ok: true },
+            { name: 'Model 4: Whisper-tiny', lane: 'Async Bg', ms: '112 ms', top: [['tree', 99], ['three', 1], ['two', 0]], ok: true }
+          ]
+        },
+        three_clean: {
+          note: 'Illustrative mockup — Clean "three" (/θ r iː/): Low-energy 4–8 kHz frication precedes the vowel, illuminating upper filterbank bands prior to formant onset.',
+          noiseLevel: 0.05, isThree: true,
+          models: [
+            { name: 'Model 1: GMM-HMM', lane: 'Sync CPU', ms: '2.3 ms', top: [['three', 81], ['tree', 14], ['two', 5]], ok: true },
+            { name: 'Model 2: Mel-Conformer', lane: 'Sync MPS', ms: '3.7 ms', top: [['three', 96], ['tree', 3], ['two', 1]], ok: true },
+            { name: 'Model 3: SincNet-Conf.', lane: 'Sync MPS', ms: '6.0 ms', top: [['three', 97], ['tree', 2], ['two', 1]], ok: true },
+            { name: 'Model 4: Whisper-tiny', lane: 'Async Bg', ms: '118 ms', top: [['three', 98], ['tree', 1], ['two', 1]], ok: true }
+          ]
+        },
+        three_0db: {
+          note: 'Illustrative mockup — 0 dB Noise "three": Equal speech and noise power pushes MFCC vectors outside clean GMM clusters, causing /θ/ vs. /t/ confusion in Model 1 while neural models remain stable.',
+          noiseLevel: 0.42, isThree: true,
+          models: [
+            { name: 'Model 1: GMM-HMM', lane: 'Sync CPU', ms: '2.5 ms', top: [['tree', 52], ['three', 29], ['go', 19]], ok: false },
+            { name: 'Model 2: Mel-Conformer', lane: 'Sync MPS', ms: '3.6 ms', top: [['three', 84], ['tree', 11], ['four', 5]], ok: true },
+            { name: 'Model 3: SincNet-Conf.', lane: 'Sync MPS', ms: '6.2 ms', top: [['three', 87], ['tree', 9], ['four', 4]], ok: true },
+            { name: 'Model 4: Whisper-tiny', lane: 'Async Bg', ms: '124 ms', top: [['three', 91], ['tree', 6], ['four', 3]], ok: true }
+          ]
+        },
+        tree_m5db: {
+          note: 'Illustrative mockup — −5 dB Traffic Noise "tree": Noise exceeds speech power by 3.2×, highlighting the trade-off between Whisper robustness (at 20–30× higher latency) and Mel vs. SincNet resilience.',
+          noiseLevel: 0.75, isThree: false,
+          models: [
+            { name: 'Model 1: GMM-HMM', lane: 'Sync CPU', ms: '2.4 ms', top: [['go', 41], ['no', 33], ['tree', 26]], ok: false },
+            { name: 'Model 2: Mel-Conformer', lane: 'Sync MPS', ms: '3.8 ms', top: [['tree', 68], ['three', 21], ['two', 11]], ok: true },
+            { name: 'Model 3: SincNet-Conf.', lane: 'Sync MPS', ms: '6.3 ms', top: [['tree', 73], ['three', 18], ['two', 9]], ok: true },
+            { name: 'Model 4: Whisper-tiny', lane: 'Async Bg', ms: '131 ms', top: [['tree', 86], ['three', 10], ['two', 4]], ok: true }
+          ]
+        }
+      };
+      let activePreset = 'tree_clean';
+
+      function drawDemoHeatmap(canvas, isThree, noiseLevel, isSinc) {
+        if (!canvas || canvas.offsetParent === null) return;
+        const { ctx, w, h } = setupCanvas(canvas);
+        const C = getThemeColors();
+        ctx.clearRect(0, 0, w, h);
+        const cols = 60, rows = 24;
+        const cw = w / cols, rh = h / rows;
+        let s = isSinc ? 99 : 42;
+        const prng = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+
+        for (let t = 0; t < cols; t++) {
+          const tn = t / cols;
+          for (let f = 0; f < rows; f++) {
+            const fn = 1 - f / rows;
+            let e = noiseLevel * (0.35 + 0.65 * prng());
+            if (tn > 0.2 && tn < 0.34) {
+              if (isThree) {
+                if (fn > (isSinc ? 0.52 : 0.60)) e += 0.72 * (1 - Math.abs(tn - 0.27) / 0.08);
+              } else {
+                if (Math.abs(tn - 0.26) < 0.03) e += 0.92;
+              }
+            }
+            if (tn >= 0.34 && tn < 0.76) {
+              const env = Math.sin(Math.PI * (tn - 0.34) / 0.42);
+              const f1 = Math.exp(-Math.pow((fn - (isSinc ? 0.14 : 0.16)) / 0.08, 2));
+              const f2 = Math.exp(-Math.pow((fn - (isSinc ? 0.48 : 0.44)) / 0.09, 2));
+              const f3 = Math.exp(-Math.pow((fn - 0.64) / 0.08, 2));
+              e += env * (0.95 * f1 + 0.75 * f2 + 0.45 * f3);
+            }
+            const v = Math.min(1, e);
+            ctx.fillStyle = isSinc ? C.c5 : C.c1;
+            ctx.globalAlpha = 0.08 + 0.9 * v;
+            ctx.fillRect(t * cw, f * rh, Math.ceil(cw), Math.ceil(rh));
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function renderDemoPreview() {
+        const p = DEMO_PRESETS[activePreset];
+        document.querySelectorAll('.demo-preset').forEach((b) => {
+          const active = b.dataset.preset === activePreset;
+          b.className = 'demo-preset px-2.5 py-1.5 rounded-lg font-medium ' +
+            (active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]');
+        });
+        const cards = document.getElementById('demo-cards');
+        cards.innerHTML = '';
+        p.models.forEach((m) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-2';
+          const bars = m.top.map(([lbl, pct], idx) => `
+            <div class="space-y-0.5">
+              <div class="flex justify-between font-mono text-xs">
+                <span class="${idx === 0 ? 'font-bold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${lbl}</span>
+                <span>${pct}%</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+                <div class="h-full" style="width:${pct}%; background:${idx === 0 ? (m.ok ? 'var(--success)' : 'var(--error)') : 'var(--muted-foreground)'}"></div>
+              </div>
+            </div>`).join('');
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-[var(--foreground)]">${m.name}</span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+              <span>${m.lane}</span>
+              <span class="font-mono font-semibold text-[var(--foreground)]">${m.ms}</span>
+            </div>
+            <div class="space-y-1.5 pt-1">${bars}</div>`;
+          cards.appendChild(card);
+        });
+        document.getElementById('demo-insight').innerHTML = `<strong class="text-[var(--foreground)]">Scenario Note:</strong> ${p.note}`;
+        drawDemoHeatmap(document.getElementById('canvas-demo-mel'), p.isThree, p.noiseLevel, false);
+        drawDemoHeatmap(document.getElementById('canvas-demo-sinc'), p.isThree, p.noiseLevel, true);
+      }
+      document.querySelectorAll('.demo-preset').forEach((b) => b.addEventListener('click', () => {
+        activePreset = b.dataset.preset;
+        renderDemoPreview();
+      }));
+
+      // ---------- SCHEDULE: Persistent Living Checklist ----------
+      const SCHEDULE_BLOCKS = [
+        {
+          phase: 1,
+          dates: 'Sun Nov 22 – Mon Nov 23 (Days 1–2)',
+          title: 'Data Pipeline, Noise Splits & MPS Hardware Sanity Check',
+          tasks: [
+            { id: 't1', text: 'Download GSC v2 + 2 unseen noise clips (street traffic & babble from DEMAND/MUSAN) and build speaker-disjoint in-memory RAM loader.' },
+            { id: 't2', text: 'Verify strict noise split (4 train GSC files, 2 held-out GSC test files + unseen external noise) and deterministic test silence slicing.' },
+            { id: 't3', text: 'Run Day-1 Epoch-1 benchmark with PYTORCH_ENABLE_MPS_FALLBACK=0; measure Mel-Conformer vs. exact stride-1 SincNet speed on M5 Max (benchmark FP32 vs. FP16 autocast).' }
+          ]
+        },
+        {
+          phase: 1,
+          dates: 'Tue Nov 24 – Wed Nov 25 (Days 3–4)',
+          title: 'Experiment 1 — Classical GMM-HMM (Model 1) & Mel-Conformer (Model 2)',
+          tasks: [
+            { id: 't4', text: 'Implement 39-dim MFCC (+ CMVN) and train 35 word HMMs + 1 silence HMM parallelized across 18 CPU cores; evaluate 35-class & 12-class.' },
+            { id: 't5', text: 'Build fixed torchaudio.models.Conformer (d=80, 4L, GroupNorm, sinusoidal PE) and train Mel-Conformer (25 ms/10 ms) on 35-class (Seed 1) + 12-class clean anchor.' },
+            { id: 't6', text: 'Generate clean accuracy table and initial confusion matrix inspecting minimal pairs ("tree" vs. "three").' }
+          ]
+        },
+        {
+          phase: 1,
+          dates: 'Thu Nov 26 – Fri Nov 27 (Days 5–6)',
+          title: 'Experiment 2 — Parity-Matched SincNet-Conformer (Model 3) & Filter Analysis',
+          tasks: [
+            { id: 't7', text: 'Implement SincNet front-end (K=401, power→AvgPool→log, weight_decay=0 on cutoffs, monotonic f1 < f2) inside identical Conformer backbone.' },
+            { id: 't8', text: 'Train Mel-initialized SincNet-Conformer (35-class Seed 1 + 12-class clean) AND 1 Linear-initialized SincNet ablation.' },
+            { id: 't9', text: 'Plot learned vs. initial cutoff frequencies (f1, f2) and compute Jensen-Shannon Distance (JSD) filter shift.' }
+          ]
+        },
+        {
+          phase: 1,
+          dates: 'Sat Nov 28 – Sun Nov 29 (Days 7–8)',
+          title: 'SNR Stress Tests & Whisper-tiny Reference (Model 4)',
+          tasks: [
+            { id: 't10', text: 'Run unified SNR evaluation harness (Clean, 20, 10, 5, 0, −5 dB on held-out GSC + unseen noise) across Models 1–3.' },
+            { id: 't11', text: 'Evaluate Whisper-tiny zero-shot (strict & homophone-normalized) + extract first-50-frame frozen encoder embeddings and train linear head.' },
+            { id: 't12', text: 'Benchmark per-clip millisecond latency across all 4 models and verify SNR + minimal-pair curves.' }
+          ]
+        },
+        {
+          phase: 1,
+          dates: 'Mon Nov 30 – Tue Dec 1 (Days 9–10)',
+          title: 'Initial Probing Pass & Build Live 4-Model MacBook Demo',
+          tasks: [
+            { id: 't13', text: 'Extract post-Conv & post-MHSA activations on validation/test subset and run initial CCA (MFCC, PLP, LPCC) + Word/Speaker linear probes.' },
+            { id: 't14', text: 'Build real-time streaming demo app (sounddevice 100 ms ring buffer, RMS VAD gate, sync Models 1–3 < 20 ms, async Whisper thread).' },
+            { id: 't15', text: 'Add live Mel vs. SincNet spectrogram heatmap, Replay + SNR Slider fallback toggle, and Voice-Controlled Snake mode (up/down/left/right/stop/go).' }
+          ]
+        },
+        {
+          phase: 1,
+          dates: 'Wed Dec 2 – Thu Dec 3 (Days 11–12 • MILESTONE 1)',
+          title: 'Slide Deck, Rehearsal & Class Presentation + Live Demo',
+          tasks: [
+            { id: 't16', text: 'Freeze demo checkpoints, verify startup MPS warmup, build concise presentation slides with key SNR, JSD, and probing figures.' },
+            { id: 't17', text: 'Full dress rehearsal (live mic + Replay/SNR fallback) and deliver Class Presentation on Thu, Dec 3.' }
+          ]
+        },
+        {
+          phase: 2,
+          dates: 'Fri Dec 4 – Sat Dec 5 (Days 13–14)',
+          title: 'Multi-Seed Statistical Rigor & Post-Presentation Refinements',
+          tasks: [
+            { id: 't18', text: 'Run Seeds 2 & 3 for 35-class Mel-Conformer and SincNet-Conformer (report mean ± std across 3 seeds).' },
+            { id: 't19', text: 'Compute McNemar’s paired statistical significance tests on clean, noisy, and minimal-pair predictions; integrate Dec 3 Q&A feedback.' }
+          ]
+        },
+        {
+          phase: 2,
+          dates: 'Sun Dec 6 – Mon Dec 7 (Days 15–16)',
+          title: 'Complete Probing Deep-Dive & Final Figures',
+          tasks: [
+            { id: 't20', text: 'Finalize layer-wise CCA (MFCC, PLP, LPCC) vs. untrained random-init Conformer baseline across all 8 Conv/MHSA tap points.' },
+            { id: 't21', text: 'Finalize Word ID vs. Speaker ID linear probes with Hewitt & Liang control-task selectivity and export high-DPI/vector figures.' }
+          ]
+        },
+        {
+          phase: 2,
+          dates: 'Tue Dec 8 – Thu Dec 10 (Days 17–19 • MILESTONE 2)',
+          title: 'Final Report Writing, Verification & Submission',
+          tasks: [
+            { id: 't22', text: 'Draft full project report (Introduction, Classical DSP & Parity Methods, Results & SNR Curves, JSD & Probing Analysis, Error Case Studies, Limitations).' },
+            { id: 't23', text: 'Final proofread, verify equations/citations/repository reproducibility, and submit Final Report by Thu, Dec 10.' }
+          ]
+        }
+      ];
+
+      const VALID_TASK_IDS = new Set(SCHEDULE_BLOCKS.flatMap((b) => b.tasks.map((t) => t.id)));
+      let schedFilter = 'all';
+
+      function renderSchedule() {
+        const container = document.getElementById('schedule-container');
+        container.innerHTML = '';
+
+        let total = 0, done = 0, p1T = 0, p1D = 0, p2T = 0, p2D = 0;
+        SCHEDULE_BLOCKS.forEach((b) => {
+          b.tasks.forEach((t) => {
+            const isDone = !!appState.done[t.id];
+            total++; if (isDone) done++;
+            if (b.phase === 1) { p1T++; if (isDone) p1D++; }
+            else { p2T++; if (isDone) p2D++; }
+          });
+        });
+
+        const pctAll = total ? Math.round(100 * done / total) : 0;
+        const pct1 = p1T ? Math.round(100 * p1D / p1T) : 0;
+        const pct2 = p2T ? Math.round(100 * p2D / p2T) : 0;
+        document.getElementById('header-progress-text').textContent = `${pctAll}% (${done}/${total})`;
+        document.getElementById('header-progress-bar').style.width = `${pctAll}%`;
+        document.getElementById('phase1-pct').textContent = `${pct1}% (${p1D}/${p1T})`;
+        document.getElementById('phase1-bar').style.width = `${pct1}%`;
+        document.getElementById('phase2-pct').textContent = `${pct2}% (${p2D}/${p2T})`;
+        document.getElementById('phase2-bar').style.width = `${pct2}%`;
+
+        document.querySelectorAll('.sched-filter').forEach((b) => {
+          const active = b.dataset.filter === schedFilter;
+          b.className = 'sched-filter px-2.5 py-1 rounded-md font-medium ' +
+            (active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]');
+        });
+
+        SCHEDULE_BLOCKS.forEach((block) => {
+          const visibleTasks = block.tasks.filter((t) => {
+            const isDone = !!appState.done[t.id];
+            if (schedFilter === 'todo') return !isDone;
+            if (schedFilter === 'done') return isDone;
+            return true;
+          });
+          if (!visibleTasks.length) return;
+
+          const card = document.createElement('div');
+          card.className = 'bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5';
+          const badgeClass = block.phase === 1
+            ? 'bg-[var(--content)] text-[var(--warning)] border border-[var(--warning)]'
+            : 'bg-[var(--content)] text-[var(--primary)] border border-[var(--primary)]';
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+              <div class="font-bold text-sm text-[var(--foreground)]">${block.title}</div>
+              <span class="text-xs font-mono px-2 py-0.5 rounded-md ${badgeClass}">${block.dates}</span>
+            </div>`;
+          const list = document.createElement('div');
+          list.className = 'space-y-2';
+          visibleTasks.forEach((t) => {
+            const isDone = !!appState.done[t.id];
+            const row = document.createElement('label');
+            row.className = 'flex items-start gap-2.5 text-xs cursor-pointer select-none';
+            row.innerHTML = `
+              <input type="checkbox" ${isDone ? 'checked' : ''} data-tid="${t.id}" class="mt-0.5 accent-[var(--success)] rounded" />
+              <span class="${isDone ? 'line-through text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'} leading-relaxed">${t.text}</span>`;
+            row.querySelector('input').addEventListener('change', (e) => {
+              appState.done[t.id] = e.target.checked;
+              savePersistedState();
+              renderSchedule();
+            });
+            list.appendChild(row);
+          });
+          card.appendChild(list);
+          container.appendChild(card);
+        });
+      }
+
+      document.querySelectorAll('.sched-filter').forEach((b) => b.addEventListener('click', () => {
+        schedFilter = b.dataset.filter;
+        renderSchedule();
+      }));
+
+      document.getElementById('btn-export-sched').addEventListener('click', () => {
+        const doneIds = Object.keys(appState.done).filter((k) => appState.done[k] && VALID_TASK_IDS.has(k));
+        const str = doneIds.join(',');
+        const fb = document.getElementById('copy-feedback');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(str).then(() => {
+            fb.textContent = `Copied (${doneIds.length} done)`;
+            setTimeout(() => { fb.textContent = ''; }, 2500);
+          }).catch(() => {
+            window.prompt('Copy your completed task IDs:', str);
+          });
+        } else {
+          window.prompt('Copy your completed task IDs:', str);
+        }
+      });
+
+      document.getElementById('btn-import-sched').addEventListener('click', () => {
+        const current = Object.keys(appState.done).filter((k) => appState.done[k] && VALID_TASK_IDS.has(k)).join(',');
+        const input = window.prompt('Paste comma-separated completed task IDs (e.g., t1,t2,t3):', current);
+        if (input === null) return;
+        appState.done = {};
+        input.split(',').map((s) => s.trim()).filter((id) => VALID_TASK_IDS.has(id)).forEach((id) => {
+          appState.done[id] = true;
+        });
+        savePersistedState();
+        renderSchedule();
+      });
+
+      document.getElementById('btn-reset-sched').addEventListener('click', () => {
+        const anyDone = Object.keys(appState.done).some((k) => appState.done[k] && VALID_TASK_IDS.has(k));
+        if (anyDone && !window.confirm('Reset all checklist progress?')) return;
+        appState.done = {};
+        savePersistedState();
+        renderSchedule();
+      });
+
+      // ---------- DEMO: Interactive Voice-Controlled Snake Simulator ----------
+      const SNAKE_COLS = 22, SNAKE_ROWS = 12;
+      const SNAKE_PROFILES = {
+        mel:       { name: 'Mel-Conformer',   delayMs: 4,   errRate: 0.00 },
+        sinc:      { name: 'SincNet-Conf.',   delayMs: 6,   errRate: 0.00 },
+        whisper:   { name: 'Whisper-tiny',    delayMs: 260, errRate: 0.02 },
+        hmm_noisy: { name: 'GMM-HMM @ 0 dB',  delayMs: 5,   errRate: 0.35 }
+      };
+      let snakeBody = [], snakeDir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 };
+      let snakeFood = { x: 14, y: 6 }, snakeScore = 0, snakeRunning = false, snakeGameOver = false;
+      let snakeTimer = null;
+      let snakePendingTimeouts = [];
+
+      function clearSnakePending() {
+        snakePendingTimeouts.forEach((tid) => clearTimeout(tid));
+        snakePendingTimeouts = [];
+      }
+
+      function placeSnakeFood() {
+        for (let tries = 0; tries < 100; tries++) {
+          const fx = Math.floor(Math.random() * SNAKE_COLS);
+          const fy = Math.floor(Math.random() * SNAKE_ROWS);
+          if (!snakeBody.some((s) => s.x === fx && s.y === fy)) {
+            snakeFood = { x: fx, y: fy };
+            return;
+          }
+        }
+      }
+
+      function resetSnake() {
+        clearSnakePending();
+        snakeBody = [{ x: 6, y: 6 }, { x: 5, y: 6 }, { x: 4, y: 6 }];
+        snakeDir = { x: 1, y: 0 };
+        nextDir = { x: 1, y: 0 };
+        snakeScore = 0;
+        snakeGameOver = false;
+        snakeRunning = false;
+        if (snakeTimer) { clearInterval(snakeTimer); snakeTimer = null; }
+        placeSnakeFood();
+        updateSnakeUI('Paused');
+        drawSnake();
+      }
+
+      function updateSnakeUI(statusText) {
+        const sc = document.getElementById('snake-score');
+        const st = document.getElementById('snake-status');
+        const btn = document.getElementById('snake-toggle');
+        if (sc) sc.textContent = String(snakeScore);
+        if (st && statusText) st.textContent = statusText;
+        if (btn) btn.textContent = snakeRunning ? 'Pause ("stop")' : (snakeGameOver ? 'Restart ("go")' : 'Play ("go")');
+      }
+
+      function setSnakeRunning(run) {
+        if (run && snakeGameOver) resetSnake();
+        snakeRunning = run;
+        if (snakeTimer) { clearInterval(snakeTimer); snakeTimer = null; }
+        if (snakeRunning) {
+          snakeTimer = setInterval(stepSnake, 185);
+          updateSnakeUI('Running');
+        } else if (!snakeGameOver) {
+          updateSnakeUI('Paused');
+        }
+        drawSnake();
+      }
+
+      function stepSnake() {
+        if (!snakeRunning) return;
+        snakeDir = nextDir;
+        const head = { x: snakeBody[0].x + snakeDir.x, y: snakeBody[0].y + snakeDir.y };
+        const hitWall = head.x < 0 || head.x >= SNAKE_COLS || head.y < 0 || head.y >= SNAKE_ROWS;
+        const hitSelf = snakeBody.some((s) => s.x === head.x && s.y === head.y);
+        if (hitWall || hitSelf) {
+          snakeGameOver = true;
+          snakeRunning = false;
+          clearInterval(snakeTimer);
+          snakeTimer = null;
+          updateSnakeUI('Crashed!');
+          drawSnake();
+          return;
+        }
+        snakeBody.unshift(head);
+        if (head.x === snakeFood.x && head.y === snakeFood.y) {
+          snakeScore++;
+          placeSnakeFood();
+          updateSnakeUI('Running');
+        } else {
+          snakeBody.pop();
+        }
+        drawSnake();
+      }
+
+      function dispatchVoiceCommand(cmd) {
+        const prof = SNAKE_PROFILES[document.getElementById('snake-model').value] || SNAKE_PROFILES.mel;
+        const log = document.getElementById('snake-cmd-log');
+        const dirs = ['up', 'down', 'left', 'right'];
+        let actual = cmd;
+        let misfired = false;
+        if (dirs.includes(cmd) && Math.random() < prof.errRate) {
+          const alts = dirs.filter((d) => d !== cmd);
+          actual = alts[Math.floor(Math.random() * alts.length)];
+          misfired = true;
+        }
+        if (log) {
+          log.textContent = misfired
+            ? `Spoken "${cmd}" → MISFIRED "${actual}" (${prof.delayMs} ms)`
+            : `Queued "${actual}" (+${prof.delayMs} ms via ${prof.name})`;
+        }
+        const tid = setTimeout(() => {
+          snakePendingTimeouts = snakePendingTimeouts.filter((id) => id !== tid);
+          if (actual === 'stop') { setSnakeRunning(false); return; }
+          if (actual === 'go') { setSnakeRunning(true); return; }
+          if (!snakeRunning && !snakeGameOver) setSnakeRunning(true);
+          const map = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+          const cand = map[actual];
+          if (cand && !(cand.x === -snakeDir.x && cand.y === -snakeDir.y)) {
+            nextDir = cand;
+          }
+        }, prof.delayMs);
+        snakePendingTimeouts.push(tid);
+      }
+
+      function drawSnake() {
+        const canvas = document.getElementById('canvas-snake');
+        if (!canvas || canvas.offsetParent === null) return;
+        const { ctx, w, h } = setupCanvas(canvas);
+        const C = getThemeColors();
+        ctx.clearRect(0, 0, w, h);
+
+        const cw = w / SNAKE_COLS;
+        const ch = h / SNAKE_ROWS;
+
+        // Subtle grid
+        ctx.strokeStyle = C.border;
+        ctx.globalAlpha = 0.25;
+        ctx.lineWidth = 1;
+        for (let x = 1; x < SNAKE_COLS; x++) {
+          ctx.beginPath(); ctx.moveTo(x * cw, 0); ctx.lineTo(x * cw, h); ctx.stroke();
+        }
+        for (let y = 1; y < SNAKE_ROWS; y++) {
+          ctx.beginPath(); ctx.moveTo(0, y * ch); ctx.lineTo(w, y * ch); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Food target
+        ctx.fillStyle = C.warning;
+        ctx.beginPath();
+        ctx.arc((snakeFood.x + 0.5) * cw, (snakeFood.y + 0.5) * ch, Math.min(cw, ch) * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Snake segments
+        snakeBody.forEach((seg, idx) => {
+          ctx.fillStyle = idx === 0 ? (snakeGameOver ? C.error : C.success) : C.c1;
+          const pad = idx === 0 ? 1.5 : 2.5;
+          ctx.fillRect(seg.x * cw + pad, seg.y * ch + pad, Math.max(2, cw - pad * 2), Math.max(2, ch - pad * 2));
+        });
+
+        if (snakeGameOver) {
+          ctx.fillStyle = C.error;
+          ctx.font = 'bold 14px ui-monospace, monospace';
+          ctx.fillText('CRASHED — Click "go" or Reset', Math.max(12, w * 0.25), h * 0.52);
+        }
+      }
+
+      document.getElementById('snake-toggle').addEventListener('click', () => setSnakeRunning(!snakeRunning));
+      document.getElementById('snake-reset').addEventListener('click', resetSnake);
+      document.querySelectorAll('.snake-cmd').forEach((b) => {
+        b.addEventListener('click', () => dispatchVoiceCommand(b.dataset.dir));
+      });
+      window.addEventListener('keydown', (e) => {
+        if (!snakeRunning) return;
+        const keyMap = { w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
+        if (keyMap[e.key]) {
+          e.preventDefault();
+          dispatchVoiceCommand(keyMap[e.key]);
+        }
+      });
+      resetSnake();
+
+      // ---------- Unified Canvas Redraw & Theme Sync ----------
+      function redrawAllCanvases() {
+        drawSNR();
+        drawSourceFilter();
+        drawMelFilterbank();
+        drawSincNet();
+        const demoPanel = document.getElementById('panel-demo');
+        if (demoPanel && !demoPanel.classList.contains('hidden')) {
+          renderDemoPreview();
+        }
+        drawSnake();
+      }
+      window.addEventListener('resize', redrawAllCanvases);
+      window.addEventListener('themechange', redrawAllCanvases);
+
+      
+      // Standalone browser light/dark theme initialization & toggle
+      (function initStandaloneTheme() {
+        const key = "speech_guide_theme_v1";
+        let saved = null;
+        try { saved = localStorage.getItem(key); } catch (_) {}
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) {
+          document.documentElement.classList.add("dark");
+        }
+        const btn = document.getElementById("btn-theme-toggle");
+        if (btn) {
+          const syncLabel = () => {
+            btn.textContent = document.documentElement.classList.contains("dark") ? "☀ Light" : "☾ Dark";
+          };
+          syncLabel();
+          btn.addEventListener("click", () => {
+            const isDark = document.documentElement.classList.toggle("dark");
+            try { localStorage.setItem(key, isDark ? "dark" : "light"); } catch (_) {}
+            syncLabel();
+            window.dispatchEvent(new Event("themechange"));
+          });
+        }
+      })();
+
+      // Initialize UI
+      updateStorageBanner();
+      renderSchedule();
+      setActiveMainTab(appState.tab || 'overview', false);
+    })();
+  </script>
+</body>
+</html>

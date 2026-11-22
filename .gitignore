@@ -1,0 +1,52 @@
+# Python & environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Datasets, raw audio & cached features
+data/
+datasets/
+speech_commands_v0.02/
+*.wav
+*.flac
+*.mp3
+*.tar.gz
+*.tgz
+*.npy
+*.npz
+*.h5
+*.hdf5
+
+# Model checkpoints, logs & experiment outputs
+checkpoints/
+weights/
+runs/
+wandb/
+mlruns/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.pkl
+*.joblib
+
+# OS & editor artifacts
+.DS_Store
+.AppleDouble
+.LSOverride
+*.swp
+*.swo
+.vscode/
+.idea/
