@@ -16,8 +16,8 @@ build/
 .ipynb_checkpoints/
 
 # Datasets, raw audio & cached features
-data/
-datasets/
+/data/
+/datasets/
 speech_commands_v0.02/
 *.wav
 *.flac
@@ -30,11 +30,14 @@ speech_commands_v0.02/
 *.hdf5
 
 # Model checkpoints, logs & experiment outputs
-checkpoints/
-weights/
-runs/
+/checkpoints/
+/weights/
+/runs/
 wandb/
 mlruns/
+/figures/
+/reports/
+.streamlit/
 *.pt
 *.pth
 *.ckpt

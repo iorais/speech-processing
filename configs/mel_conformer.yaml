@@ -1,0 +1,9 @@
+_base_: base.yaml
+
+experiment:
+  name: mel_conformer
+
+model:
+  type: conformer
+  frontend: log_mel
+  amp: false

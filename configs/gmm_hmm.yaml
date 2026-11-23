@@ -1,0 +1,21 @@
+_base_: base.yaml
+
+experiment:
+  name: gmm_hmm
+  device: cpu
+
+model:
+  type: gmm_hmm
+  features:
+    n_mfcc: 13
+    n_mels: 40
+    cmvn: true
+    include_deltas: true
+  hmm:
+    word_states: 6
+    silence_states: 3
+    n_mix: 6
+    covariance_type: diag
+    min_covar: 1.0e-3
+    n_iter: 25
+    num_workers: 16

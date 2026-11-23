@@ -1,0 +1,45 @@
+experiment:
+  name: base
+  seed: 42
+  device: auto
+
+paths:
+  data_root: data
+  gsc_dir: data/raw/speech_commands_v0.02
+  demand_dir: data/raw/demand
+  manifests_dir: data/manifests
+  cache_dir: data/cache
+  runs_root: runs
+  figures_dir: figures
+
+audio:
+  sample_rate: 16000
+  clip_samples: 16000
+  n_fft: 512
+  win_length: 400
+  hop_length: 160
+  n_mels: 80
+  f_min: 50.0
+  f_max: 8000.0
+
+conformer:
+  input_dim: 80
+  num_heads: 4
+  ffn_dim: 128
+  num_layers: 4
+  depthwise_conv_kernel_size: 31
+  use_group_norm: true
+  dropout: 0.1
+  pooling: mean
+
+training:
+  protocol: 35class
+  epochs: 100
+  batch_size: 256
+  lr: 2.0e-3
+  warmup_epochs: 5
+  weight_decay: 1.0e-2
+  max_shift_samples: 1600
+  noise_prob: 0.8
+  snr_min_db: 0.0
+  snr_max_db: 20.0

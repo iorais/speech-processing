@@ -1,0 +1,19 @@
+_base_: base.yaml
+
+experiment:
+  name: sincnet_conformer_mel
+
+model:
+  type: conformer
+  frontend: sincnet
+  sincnet:
+    n_filters: 80
+    kernel_size: 401
+    f_min: 50.0
+    f_max: 7950.0
+    min_bw: 50.0
+    pool_kernel: 400
+    hop_length: 160
+    init_mode: mel
+    cutoff_weight_decay: 0.0
+  amp: false

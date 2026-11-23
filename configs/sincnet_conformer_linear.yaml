@@ -1,0 +1,8 @@
+_base_: sincnet_conformer_mel.yaml
+
+experiment:
+  name: sincnet_conformer_linear
+
+model:
+  sincnet:
+    init_mode: linear

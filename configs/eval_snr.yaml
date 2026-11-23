@@ -1,0 +1,12 @@
+_base_: base.yaml
+
+experiment:
+  name: eval_snr
+
+eval:
+  protocol: 35class
+  batch_size: 256
+  snr_levels_db: [20, 10, 5, 0, -5]
+  domains: [indomain, ood]
+  latency_warmup: 5
+  latency_trials: 50

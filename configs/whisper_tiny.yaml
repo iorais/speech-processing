@@ -1,0 +1,18 @@
+_base_: base.yaml
+
+experiment:
+  name: whisper_tiny
+
+model:
+  type: whisper
+  model_id: openai/whisper-tiny
+  active_frames: 50
+  hidden_size: 384
+  zero_shot:
+    language: en
+    batch_size: 32
+  linear_head:
+    epochs: 40
+    batch_size: 512
+    lr: 1.0e-3
+    weight_decay: 1.0e-4
