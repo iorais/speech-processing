@@ -129,6 +129,29 @@
       margin: 0;
     }
     .hidden { display: none !important; }
+    .snake-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--content);
+      color: var(--foreground);
+      font-size: 0.75rem;
+    }
+    .snake-meter-track {
+      width: 100%;
+      height: 0.45rem;
+      border-radius: 999px;
+      background-color: var(--border);
+      overflow: hidden;
+    }
+    .snake-meter-fill {
+      height: 100%;
+      background-color: var(--primary);
+      transition: width 0.08s linear;
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -1306,15 +1329,31 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-[var(--foreground)]">Demo Mode 2: Voice-Controlled Snake (Latency &amp; Noise Stress Game)</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">Maps six GSC v2 commands (<code class="text-[var(--code-foreground)]">up</code>, <code class="text-[var(--code-foreground)]">down</code>, <code class="text-[var(--code-foreground)]">left</code>, <code class="text-[var(--code-foreground)]">right</code>, <code class="text-[var(--code-foreground)]">stop</code>, <code class="text-[var(--code-foreground)]">go</code>) directly into a real-time Snake game, making model latency and noise errors immediately tangible.</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-[var(--foreground)]">Demo Mode 2: Voice-Controlled Snake (DI + Latency &amp; Noise Stress)</h2>
+              <span id="snake-di-badge" aria-live="polite" class="snake-badge font-mono">
+                FE: log_mel • Model: mel_conformer
+              </span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              Maps six GSC v2 commands (<code class="text-[var(--code-foreground)]">up</code>, <code class="text-[var(--code-foreground)]">down</code>, <code class="text-[var(--code-foreground)]">left</code>, <code class="text-[var(--code-foreground)]">right</code>, <code class="text-[var(--code-foreground)]">stop</code>, <code class="text-[var(--code-foreground)]">go</code>) through swappable <code class="text-[var(--code-foreground)]">FrontEndProvider</code> and <code class="text-[var(--code-foreground)]">ModelProvider</code> plugins (<code class="text-[var(--code-foreground)]">window.SpeechSnakeDI</code>).
+            </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <select id="snake-model" class="rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-1.5">
-              <option value="mel">Model 2: Mel-Conformer (~4 ms)</option>
-              <option value="sinc">Model 3: SincNet-Conformer (~6 ms)</option>
-              <option value="whisper">Model 4: Whisper-tiny (~260 ms lag)</option>
-              <option value="hmm_noisy">Model 1: GMM-HMM @ 0 dB (misfires)</option>
+            <label for="snake-frontend" class="sr-only">Acoustic Front-End Provider</label>
+            <select id="snake-frontend" aria-label="Acoustic Front-End" class="rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-1.5">
+              <option value="log_mel">FE: Log-Mel (HTK 80-bin)</option>
+              <option value="sincnet">FE: SincNet (80-bandpass)</option>
+              <option value="mock">FE: Deterministic Mock</option>
+            </select>
+            <label for="snake-model" class="sr-only">Speech Model Provider</label>
+            <select id="snake-model" aria-label="Speech Model" class="rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] px-2.5 py-1.5">
+              <option value="mel_conformer">Model 2: Mel-Conformer (~4 ms)</option>
+              <option value="sincnet_conformer">Model 3: SincNet-Conformer (~6 ms)</option>
+              <option value="whisper_tiny">Model 4: Whisper-tiny (~260 ms lag)</option>
+              <option value="gmm_hmm">Model 1: GMM-HMM (noise sensitive)</option>
+              <option value="dsp_template">Pure-JS DSP Template (7-word)</option>
+              <option value="deterministic">Deterministic DI (0 ms)</option>
             </select>
             <button type="button" id="snake-toggle" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">
               Play ("go")
@@ -1326,37 +1365,171 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div class="lg:col-span-7 space-y-2">
+          <div class="lg:col-span-7 space-y-2.5">
             <canvas id="canvas-snake" data-height="240" style="height: 240px;" class="canvas-frame rounded-lg border border-[var(--border)] bg-[var(--content)]"></canvas>
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
               <span>Score: <strong id="snake-score" class="font-mono text-[var(--foreground)]">0</strong> • Status: <strong id="snake-status" class="text-[var(--foreground)]">Paused</strong></span>
               <span id="snake-cmd-log" class="font-mono">Waiting for command...</span>
             </div>
-          </div>
-
-          <div class="lg:col-span-5 space-y-3 text-xs">
-            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-2">
-              <div class="font-semibold text-[var(--foreground)]">Simulated Voice Commands (or WASD while playing)</div>
-              <div class="grid grid-cols-3 gap-1.5 max-w-[230px] mx-auto pt-1">
-                <div></div>
-                <button type="button" data-dir="up" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"up"</button>
-                <div></div>
-                <button type="button" data-dir="left" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"left"</button>
-                <button type="button" data-dir="down" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"down"</button>
-                <button type="button" data-dir="right" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"right"</button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2 flex items-center justify-between gap-2">
+                <span class="text-[var(--muted-foreground)]">Prediction:</span>
+                <span id="snake-pred-readout" class="font-mono text-[var(--foreground)]">—</span>
               </div>
-              <div class="flex justify-center gap-2 pt-1">
-                <button type="button" data-dir="stop" class="snake-cmd px-3 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono text-[var(--warning)]">"stop"</button>
-                <button type="button" data-dir="go" class="snake-cmd px-3 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono text-[var(--success)]">"go"</button>
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2 flex items-center justify-between gap-2">
+                <span class="text-[var(--muted-foreground)]">Gate:</span>
+                <span id="snake-gate-readout" class="font-mono text-[var(--foreground)]">idle</span>
               </div>
             </div>
 
-            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1.5">
-              <div class="font-semibold text-[var(--foreground)]">On-Device Speech Control Engineering</div>
-              <ul class="text-[var(--muted-foreground)] space-y-1 list-disc pl-4">
-                <li><strong>Zero Extra Training:</strong> Reuses the exact 35-class streaming ring buffer, filtering output probabilities onto <code class="text-[var(--code-foreground)]">{up, down, left, right, stop, go}</code>.</li>
-                <li><strong>Confidence &amp; Debounce:</strong> Trigger turn only when <span class="math-inline">P(w) &gt; 0.65</span> with a 350 ms cooldown + 180° self-reversal guard so one utterance fires cleanly once.</li>
-                <li><strong>Why It Hits Hard in Class:</strong> Switching live from Mel/SincNet (~5 ms) to Whisper-tiny (~260 ms lag) visibly causes wall crashes; turning on 0 dB noise exposes GMM-HMM misclassifications mid-game.</li>
+            <!-- Live Front-End Heatmap & Command Probabilities -->
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-[var(--foreground)]">Live Front-End Feature Heatmap</span>
+                <span id="snake-heatmap-label" class="font-mono text-[var(--muted-foreground)]">Log-Mel • waiting for audio</span>
+              </div>
+              <canvas id="canvas-snake-heatmap" data-height="110" style="height: 110px;" class="canvas-frame rounded border border-[var(--border)] bg-[var(--card)]"></canvas>
+              <div id="snake-probs-bars" class="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1 text-xs"></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-3 text-xs">
+            <!-- 3 Input Modes WAI-ARIA Tabs -->
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-3">
+              <div id="snake-mode-tablist" role="tablist" aria-label="Snake Input Mode" class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+                <button type="button" id="tab-snake-sim" role="tab" aria-selected="true" aria-controls="snake-mode-sim" data-snake-mode="sim" class="snake-mode-tab px-2 py-1.5 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">
+                  Simulated
+                </button>
+                <button type="button" id="tab-snake-replay" role="tab" aria-selected="false" aria-controls="snake-mode-replay" data-snake-mode="replay" class="snake-mode-tab px-2 py-1.5 rounded-md font-medium text-[var(--muted-foreground)]">
+                  Clip Replay
+                </button>
+                <button type="button" id="tab-snake-mic" role="tab" aria-selected="false" aria-controls="snake-mode-mic" data-snake-mode="mic" class="snake-mode-tab px-2 py-1.5 rounded-md font-medium text-[var(--muted-foreground)]">
+                  Live Mic
+                </button>
+              </div>
+
+              <!-- Mode 1: Simulated + Keyboard -->
+              <div id="snake-mode-sim" role="tabpanel" aria-labelledby="tab-snake-sim" class="snake-mode-panel space-y-2">
+                <div class="font-semibold text-[var(--foreground)]">Simulated Voice Commands &amp; Keyboard</div>
+                <div class="grid grid-cols-3 gap-1.5 max-w-[230px] mx-auto pt-1">
+                  <div></div>
+                  <button type="button" data-dir="up" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"up"</button>
+                  <div></div>
+                  <button type="button" data-dir="left" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"left"</button>
+                  <button type="button" data-dir="down" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"down"</button>
+                  <button type="button" data-dir="right" class="snake-cmd px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono hover:border-[var(--primary)]">"right"</button>
+                </div>
+                <div class="flex justify-center gap-2 pt-1">
+                  <button type="button" data-dir="stop" class="snake-cmd px-3 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono text-[var(--warning)]">"stop"</button>
+                  <button type="button" data-dir="go" class="snake-cmd px-3 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono text-[var(--success)]">"go"</button>
+                </div>
+                <p class="text-[var(--muted-foreground)] text-center pt-1">
+                  Keys (on Demo tab): <code class="text-[var(--code-foreground)]">WASD</code> / <code class="text-[var(--code-foreground)]">Arrows</code> steer • <code class="text-[var(--code-foreground)]">Space</code> toggles go/stop • <code class="text-[var(--code-foreground)]">R</code> resets.
+                </p>
+              </div>
+
+              <!-- Mode 2: Clip Replay + WAV Upload + SNR Mixer -->
+              <div id="snake-mode-replay" role="tabpanel" aria-labelledby="tab-snake-replay" class="snake-mode-panel hidden space-y-2.5">
+                <div class="font-semibold text-[var(--foreground)]">16 kHz Clip Replay &amp; SNR Mixer</div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-clip="up" class="snake-clip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono">up</button>
+                  <button type="button" data-clip="down" class="snake-clip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono">down</button>
+                  <button type="button" data-clip="left" class="snake-clip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono">left</button>
+                  <button type="button" data-clip="right" class="snake-clip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono">right</button>
+                  <button type="button" data-clip="stop" class="snake-clip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono">stop</button>
+                  <button type="button" data-clip="go" class="snake-clip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono">go</button>
+                  <button type="button" data-clip="tree" class="snake-clip-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--warning)] font-mono">tree (non-cmd)</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2 items-center">
+                  <label class="text-[var(--muted-foreground)]" for="snake-clip-select">Selected clip:</label>
+                  <select id="snake-clip-select" class="rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] px-2 py-1 font-mono">
+                    <option value="up">up</option>
+                    <option value="down">down</option>
+                    <option value="left">left</option>
+                    <option value="right">right</option>
+                    <option value="stop">stop</option>
+                    <option value="go">go</option>
+                    <option value="tree">tree (distraction)</option>
+                  </select>
+                </div>
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between">
+                    <label for="snake-snr-slider" class="text-[var(--muted-foreground)]">SNR Mix: <strong id="snake-snr-val" class="font-mono text-[var(--foreground)]">Clean</strong></label>
+                    <label class="inline-flex items-center gap-1 cursor-pointer">
+                      <input type="checkbox" id="snake-snr-clean" checked />
+                      <span>Clean</span>
+                    </label>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <input type="range" id="snake-snr-slider" min="-5" max="25" step="5" value="25" class="flex-1" />
+                    <select id="snake-noise-type" aria-label="Noise Type" class="rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] px-2 py-0.5">
+                      <option value="white">White</option>
+                      <option value="pink">Pink</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  <label for="snake-wav-file" class="block text-[var(--muted-foreground)]">Or upload local <code>.wav</code> clip:</label>
+                  <input type="file" id="snake-wav-file" accept=".wav,audio/*" class="w-full text-[var(--muted-foreground)]" />
+                  <div id="snake-wav-status" class="font-mono text-[var(--muted-foreground)]">Using synthesized 16 kHz clips.</div>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <button type="button" id="snake-replay-play" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">
+                    Replay &amp; Predict
+                  </button>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer text-[var(--muted-foreground)]">
+                    <input type="checkbox" id="snake-replay-audio" checked />
+                    <span>Speaker audio</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Mode 3: Live Microphone -->
+              <div id="snake-mode-mic" role="tabpanel" aria-labelledby="tab-snake-mic" class="snake-mode-panel hidden space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-[var(--foreground)]">Live Microphone (16 kHz Ring Buffer)</span>
+                  <button type="button" id="snake-mic-toggle" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">
+                    Start Mic
+                  </button>
+                </div>
+                <div id="snake-mic-status" role="status" aria-live="polite" class="rounded border border-[var(--border)] bg-[var(--card)] p-2 text-[var(--muted-foreground)]">
+                  Microphone idle. Click "Start Mic" to request browser audio capture (or use Simulated / Clip Replay if mic is unavailable).
+                </div>
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[var(--muted-foreground)]">
+                    <span>Input RMS Energy</span>
+                    <span id="snake-mic-rms-val" class="font-mono text-[var(--foreground)]">0.000</span>
+                  </div>
+                  <div class="snake-meter-track">
+                    <div id="snake-mic-rms-bar" class="snake-meter-fill" style="width: 0%;"></div>
+                  </div>
+                </div>
+                <p class="text-[var(--muted-foreground)]">
+                  Uses Web Audio <code class="text-[var(--code-foreground)]">AnalyserNode</code> polling; zero-weight DSP templates classify clean template utterances best, while browser mic permissions degrade gracefully without errors.
+                </p>
+              </div>
+            </div>
+
+            <!-- Gate Parameters -->
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-2">
+              <div class="font-semibold text-[var(--foreground)]">Command Gate &amp; Safeguards</div>
+              <div class="grid grid-cols-1 gap-1.5">
+                <label class="flex items-center justify-between gap-2 text-[var(--muted-foreground)]">
+                  <span>Confidence P(w) &gt; <strong id="snake-conf-val" class="font-mono text-[var(--foreground)]">0.65</strong></span>
+                  <input type="range" id="snake-conf-slider" min="0.10" max="0.95" step="0.05" value="0.65" class="w-28" />
+                </label>
+                <label class="flex items-center justify-between gap-2 text-[var(--muted-foreground)]">
+                  <span>VAD RMS &ge; <strong id="snake-vad-val" class="font-mono text-[var(--foreground)]">0.012</strong></span>
+                  <input type="range" id="snake-vad-slider" min="0.002" max="0.080" step="0.002" value="0.012" class="w-28" />
+                </label>
+                <label class="flex items-center justify-between gap-2 text-[var(--muted-foreground)]">
+                  <span>Cooldown <strong id="snake-debounce-val" class="font-mono text-[var(--foreground)]">350 ms</strong></span>
+                  <input type="range" id="snake-debounce-slider" min="0" max="1000" step="50" value="350" class="w-28" />
+                </label>
+              </div>
+              <ul class="text-[var(--muted-foreground)] space-y-1 list-disc pl-4 pt-1">
+                <li><strong>6-Command Filter:</strong> Restricts outputs onto <code class="text-[var(--code-foreground)]">{up, down, left, right, stop, go}</code>, rejecting <code class="text-[var(--code-foreground)]">tree</code> / <code class="text-[var(--code-foreground)]">unknown</code> / silence.</li>
+                <li><strong>Latency &amp; Noise Stress:</strong> Switching to Whisper-tiny (~260 ms lag) causes wall crashes; lowering SNR exposes GMM-HMM misclassifications.</li>
               </ul>
             </div>
           </div>
@@ -1682,9 +1855,12 @@
 
       function setActiveMainTab(tabName, persist = true) {
         const valid = mainTabs.some((b) => b.dataset.tab === tabName) ? tabName : 'overview';
-        if (valid !== 'demo' && typeof setSnakeRunning === 'function' && snakeRunning) {
-          clearSnakePending();
-          setSnakeRunning(false);
+        if (valid !== 'demo') {
+          if (typeof stopSnakeMic === 'function') stopSnakeMic();
+          if (typeof setSnakeRunning === 'function' && snakeRunning) {
+            clearSnakePending();
+            setSnakeRunning(false);
+          }
         }
         mainTabs.forEach((btn) => {
           const active = btn.dataset.tab === valid;
@@ -2708,16 +2884,855 @@
         renderSchedule();
       });
 
-      // ---------- DEMO: Interactive Voice-Controlled Snake Simulator ----------
-      const SNAKE_COLS = 22, SNAKE_ROWS = 12;
-      const SNAKE_PROFILES = {
-        mel:       { name: 'Mel-Conformer',   delayMs: 4,   errRate: 0.00 },
-        sinc:      { name: 'SincNet-Conf.',   delayMs: 6,   errRate: 0.00 },
-        whisper:   { name: 'Whisper-tiny',    delayMs: 260, errRate: 0.02 },
-        hmm_noisy: { name: 'GMM-HMM @ 0 dB',  delayMs: 5,   errRate: 0.35 }
+      // ---------- DEMO: Pure-JS DSP, SpeechSnakeDI & Voice-Controlled Snake ----------
+      const SNAKE_COLS = 22;
+      const SNAKE_ROWS = 12;
+      const SNAKE_SAMPLE_RATE = 16000;
+      const SNAKE_CLIP_SAMPLES = 16000;
+      const SNAKE_COMMANDS = ['up', 'down', 'left', 'right', 'stop', 'go'];
+      const SNAKE_CLIP_WORDS = ['up', 'down', 'left', 'right', 'stop', 'go', 'tree'];
+      const SNAKE_DIR_MAP = {
+        up: { x: 0, y: -1 },
+        down: { x: 0, y: 1 },
+        left: { x: -1, y: 0 },
+        right: { x: 1, y: 0 }
       };
-      let snakeBody = [], snakeDir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 };
-      let snakeFood = { x: 14, y: 6 }, snakeScore = 0, snakeRunning = false, snakeGameOver = false;
+
+      function nowMs() {
+        if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+          return performance.now();
+        }
+        return Date.now();
+      }
+
+      function makeFFT(N) {
+        const rev = new Uint32Array(N);
+        const bits = Math.round(Math.log2(N));
+        for (let i = 0; i < N; i++) {
+          let x = i;
+          let r = 0;
+          for (let b = 0; b < bits; b++) {
+            r = (r << 1) | (x & 1);
+            x >>= 1;
+          }
+          rev[i] = r;
+        }
+        const cosT = new Float32Array(N >> 1);
+        const sinT = new Float32Array(N >> 1);
+        for (let k = 0; k < (N >> 1); k++) {
+          const a = (-2 * Math.PI * k) / N;
+          cosT[k] = Math.cos(a);
+          sinT[k] = Math.sin(a);
+        }
+        return function fft(re, im, inv) {
+          for (let i = 0; i < N; i++) {
+            const j = rev[i];
+            if (i < j) {
+              let t = re[i]; re[i] = re[j]; re[j] = t;
+              t = im[i]; im[i] = im[j]; im[j] = t;
+            }
+          }
+          for (let len = 2; len <= N; len <<= 1) {
+            const half = len >> 1;
+            const step = N / len;
+            for (let i = 0; i < N; i += len) {
+              for (let j = 0; j < half; j++) {
+                const idx = j * step;
+                const wr = cosT[idx];
+                const wi = inv ? -sinT[idx] : sinT[idx];
+                const p = i + j;
+                const q = p + half;
+                const tr = wr * re[q] - wi * im[q];
+                const ti = wr * im[q] + wi * re[q];
+                re[q] = re[p] - tr;
+                im[q] = im[p] - ti;
+                re[p] += tr;
+                im[p] += ti;
+              }
+            }
+          }
+          if (inv) {
+            const s = 1 / N;
+            for (let i = 0; i < N; i++) {
+              re[i] *= s;
+              im[i] *= s;
+            }
+          }
+        };
+      }
+
+      function sanitizeWaveform(input, srcRate = SNAKE_SAMPLE_RATE, targetLen = SNAKE_CLIP_SAMPLES) {
+        const rawLen = input && input.length ? input.length : 0;
+        const clean = new Float32Array(rawLen);
+        for (let i = 0; i < rawLen; i++) {
+          const v = input[i];
+          clean[i] = Number.isFinite(v) ? v : 0;
+        }
+        let resampled = clean;
+        const sr = Number.isFinite(srcRate) && srcRate > 0 ? srcRate : SNAKE_SAMPLE_RATE;
+        if (sr !== SNAKE_SAMPLE_RATE && rawLen > 1) {
+          const outLen = Math.max(1, Math.round((rawLen * SNAKE_SAMPLE_RATE) / sr));
+          resampled = new Float32Array(outLen);
+          const ratio = (rawLen - 1) / Math.max(1, outLen - 1);
+          for (let i = 0; i < outLen; i++) {
+            const pos = i * ratio;
+            const i0 = Math.floor(pos);
+            const i1 = Math.min(rawLen - 1, i0 + 1);
+            const frac = pos - i0;
+            resampled[i] = clean[i0] * (1 - frac) + clean[i1] * frac;
+          }
+        }
+        if (!targetLen || resampled.length === targetLen) return resampled;
+        const out = new Float32Array(targetLen);
+        if (resampled.length < targetLen) {
+          out.set(resampled, 0);
+          return out;
+        }
+        // Select highest-RMS 1.0 s window when uploaded audio is longer than 1.0 s
+        let bestOff = 0;
+        let winSum = 0;
+        for (let i = 0; i < targetLen; i++) winSum += resampled[i] * resampled[i];
+        let bestSum = winSum;
+        for (let i = targetLen; i < resampled.length; i++) {
+          winSum += resampled[i] * resampled[i] - resampled[i - targetLen] * resampled[i - targetLen];
+          if (winSum > bestSum) {
+            bestSum = winSum;
+            bestOff = i - targetLen + 1;
+          }
+        }
+        out.set(resampled.subarray(bestOff, bestOff + targetLen), 0);
+        return out;
+      }
+
+      function computeWaveformStats(samples) {
+        const N = samples.length;
+        if (!N) return { rms: 0, zcr: 0, peak: 0 };
+        let sumSq = 0;
+        let peak = 0;
+        let zc = 0;
+        for (let i = 0; i < N; i++) {
+          const v = samples[i];
+          sumSq += v * v;
+          const a = Math.abs(v);
+          if (a > peak) peak = a;
+          if (i > 0 && ((v >= 0 && samples[i - 1] < 0) || (v < 0 && samples[i - 1] >= 0))) {
+            zc++;
+          }
+        }
+        return {
+          rms: Math.sqrt(sumSq / N),
+          zcr: zc / Math.max(1, N - 1),
+          peak
+        };
+      }
+
+      function defaultBinCenters(nBins, fMin = 50, fMax = 8000) {
+        const out = new Float32Array(nBins);
+        const mMin = hzToMel(fMin);
+        const mMax = hzToMel(fMax);
+        for (let b = 0; b < nBins; b++) {
+          out[b] = melToHz(mMin + ((b + 1) / (nBins + 1)) * (mMax - mMin));
+        }
+        return out;
+      }
+
+      function computeSpectralSummary(samples, frames, bins, data, binCentersHz) {
+        const wStats = computeWaveformStats(samples);
+        const centers = binCentersHz && binCentersHz.length === bins ? binCentersHz : defaultBinCenters(bins);
+        let maxLog = -Infinity;
+        for (let i = 0; i < data.length; i++) {
+          if (Number.isFinite(data[i]) && data[i] > maxLog) maxLog = data[i];
+        }
+        if (!Number.isFinite(maxLog)) maxLog = 0;
+        let lowE = 0;
+        let highE = 0;
+        let totE = 1e-12;
+        for (let t = 0; t < frames; t++) {
+          const off = t * bins;
+          for (let b = 0; b < bins; b++) {
+            const v = data[off + b];
+            const e = Number.isFinite(v) ? Math.exp(Math.max(-20, v - maxLog)) : 0;
+            totE += e;
+            if (centers[b] < 1000) lowE += e;
+            if (centers[b] >= 3500) highE += e;
+          }
+        }
+        return {
+          rms: wStats.rms,
+          zcr: wStats.zcr,
+          peak: wStats.peak,
+          lowBandRatio: lowE / totE,
+          highBandRatio: highE / totE
+        };
+      }
+
+      function createLogMelFrontEnd() {
+        const nFFT = 512;
+        const winLen = 400;
+        const hop = 160;
+        const nMels = 80;
+        const fMin = 50;
+        const fMax = 8000;
+        const fft = makeFFT(nFFT);
+        const hann = new Float32Array(winLen);
+        for (let i = 0; i < winLen; i++) {
+          hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / winLen));
+        }
+        const winPadLeft = (nFFT - winLen) >> 1;
+        const mMin = hzToMel(fMin);
+        const mMax = hzToMel(fMax);
+        const hzPts = new Float32Array(nMels + 2);
+        for (let i = 0; i < nMels + 2; i++) {
+          hzPts[i] = melToHz(mMin + (i / (nMels + 1)) * (mMax - mMin));
+        }
+        const nBinsFFT = (nFFT >> 1) + 1;
+        const filters = [];
+        const binCentersHz = new Float32Array(nMels);
+        for (let m = 0; m < nMels; m++) {
+          const fL = hzPts[m];
+          const fC = hzPts[m + 1];
+          const fR = hzPts[m + 2];
+          binCentersHz[m] = fC;
+          const sparse = [];
+          for (let k = 0; k < nBinsFFT; k++) {
+            const f = (k * SNAKE_SAMPLE_RATE) / nFFT;
+            let w = 0;
+            if (f >= fL && f <= fC && fC > fL) w = (f - fL) / (fC - fL);
+            else if (f > fC && f <= fR && fR > fC) w = (fR - f) / (fR - fC);
+            if (w > 1e-9) sparse.push([k, w]);
+          }
+          filters.push(sparse);
+        }
+        const re = new Float32Array(nFFT);
+        const im = new Float32Array(nFFT);
+        const pow = new Float32Array(nBinsFFT);
+        return {
+          id: 'log_mel',
+          name: 'Log-Mel (HTK 80-bin)',
+          nBins: nMels,
+          binCentersHz,
+          extract(samples, sampleRate = SNAKE_SAMPLE_RATE) {
+            const wav = sanitizeWaveform(samples, sampleRate, SNAKE_CLIP_SAMPLES);
+            const N = wav.length;
+            const pad = nFFT >> 1;
+            const padded = new Float32Array(N + 2 * pad);
+            for (let i = 0; i < N; i++) padded[pad + i] = wav[i];
+            for (let i = 0; i < pad; i++) {
+              padded[pad - 1 - i] = wav[Math.min(N - 1, i + 1)];
+              padded[pad + N + i] = wav[Math.max(0, N - 2 - i)];
+            }
+            const frames = 1 + Math.floor(N / hop);
+            const data = new Float32Array(frames * nMels);
+            for (let t = 0; t < frames; t++) {
+              const start = t * hop;
+              re.fill(0);
+              im.fill(0);
+              for (let i = 0; i < winLen; i++) re[winPadLeft + i] = padded[start + i] * hann[i];
+              fft(re, im, false);
+              for (let k = 0; k < nBinsFFT; k++) pow[k] = re[k] * re[k] + im[k] * im[k];
+              const rowOff = t * nMels;
+              for (let m = 0; m < nMels; m++) {
+                let e = 0;
+                const sp = filters[m];
+                for (let j = 0; j < sp.length; j++) e += pow[sp[j][0]] * sp[j][1];
+                data[rowOff + m] = Math.log(Math.max(0, e) + 1e-6);
+              }
+            }
+            return {
+              frames,
+              bins: nMels,
+              data,
+              summary: computeSpectralSummary(wav, frames, nMels, data, binCentersHz)
+            };
+          }
+        };
+      }
+
+      function createSincNetFrontEnd() {
+        const nFilters = 80;
+        const K = 401;
+        const half = 200;
+        const poolK = 400;
+        const hop = 160;
+        const fMin = 50;
+        const fMax = 7950;
+        const nFFT = 2048;
+        const blockLen = nFFT - (K - 1);
+        const fft = makeFFT(nFFT);
+        const mMin = hzToMel(fMin);
+        const mMax = hzToMel(fMax);
+        const hzPts = new Float32Array(nFilters + 2);
+        for (let i = 0; i < nFilters + 2; i++) {
+          hzPts[i] = melToHz(mMin + (i / (nFilters + 1)) * (mMax - mMin));
+        }
+        const fReList = [];
+        const fImList = [];
+        const binCentersHz = new Float32Array(nFilters);
+        for (let m = 0; m < nFilters; m++) {
+          const f1 = hzPts[m];
+          const f2 = Math.min(fMax, Math.max(hzPts[m + 2], f1 + 51));
+          binCentersHz[m] = 0.5 * (f1 + f2);
+          const f1n = f1 / SNAKE_SAMPLE_RATE;
+          const f2n = f2 / SNAKE_SAMPLE_RATE;
+          const fRe = new Float32Array(nFFT);
+          const fIm = new Float32Array(nFFT);
+          for (let i = 0; i < K; i++) {
+            const n = i - half;
+            const ham = 0.54 - 0.46 * Math.cos((2 * Math.PI * i) / (K - 1));
+            fRe[i] = (2 * f2n * sincNorm(2 * f2n * n) - 2 * f1n * sincNorm(2 * f1n * n)) * ham;
+          }
+          fft(fRe, fIm, false);
+          fReList.push(fRe);
+          fImList.push(fIm);
+        }
+        const cRe = new Float32Array(nFFT);
+        const cIm = new Float32Array(nFFT);
+        return {
+          id: 'sincnet',
+          name: 'SincNet (80-bandpass)',
+          nBins: nFilters,
+          binCentersHz,
+          extract(samples, sampleRate = SNAKE_SAMPLE_RATE) {
+            const wav = sanitizeWaveform(samples, sampleRate, SNAKE_CLIP_SAMPLES);
+            const N = wav.length;
+            const nBlocks = Math.ceil(N / blockLen);
+            const bReList = [];
+            const bImList = [];
+            for (let b = 0; b < nBlocks; b++) {
+              const bRe = new Float32Array(nFFT);
+              const bIm = new Float32Array(nFFT);
+              const s0 = b * blockLen;
+              const len = Math.min(blockLen, N - s0);
+              for (let i = 0; i < len; i++) bRe[i] = wav[s0 + i];
+              fft(bRe, bIm, false);
+              bReList.push(bRe);
+              bImList.push(bIm);
+            }
+            const frames = 1 + Math.floor(N / hop);
+            const data = new Float32Array(frames * nFilters);
+            const yFull = new Float32Array(N + K - 1);
+            const sqPrefix = new Float64Array(N + 1);
+            for (let m = 0; m < nFilters; m++) {
+              const fRe = fReList[m];
+              const fIm = fImList[m];
+              yFull.fill(0);
+              for (let b = 0; b < nBlocks; b++) {
+                const bRe = bReList[b];
+                const bIm = bImList[b];
+                for (let k = 0; k < nFFT; k++) {
+                  cRe[k] = bRe[k] * fRe[k] - bIm[k] * fIm[k];
+                  cIm[k] = bRe[k] * fIm[k] + bIm[k] * fRe[k];
+                }
+                fft(cRe, cIm, true);
+                const off = b * blockLen;
+                const lim = Math.min(nFFT, yFull.length - off);
+                for (let i = 0; i < lim; i++) yFull[off + i] += cRe[i];
+              }
+              sqPrefix[0] = 0;
+              for (let i = 0; i < N; i++) {
+                const v = yFull[half + i];
+                sqPrefix[i + 1] = sqPrefix[i] + v * v;
+              }
+              for (let t = 0; t < frames; t++) {
+                const center = t * hop;
+                const a = Math.max(0, center - 200);
+                const b = Math.min(N, center + 200);
+                const sumSq = sqPrefix[b] - sqPrefix[a];
+                data[t * nFilters + m] = Math.log(sumSq / poolK + 1e-6);
+              }
+            }
+            return {
+              frames,
+              bins: nFilters,
+              data,
+              summary: computeSpectralSummary(wav, frames, nFilters, data, binCentersHz)
+            };
+          }
+        };
+      }
+
+      function createMockFrontEnd() {
+        const frames = 32;
+        const bins = 16;
+        const binCentersHz = defaultBinCenters(bins, 50, 8000);
+        return {
+          id: 'mock',
+          name: 'Deterministic Mock',
+          nBins: bins,
+          binCentersHz,
+          extract(samples, sampleRate = SNAKE_SAMPLE_RATE) {
+            const wav = sanitizeWaveform(samples, sampleRate, SNAKE_CLIP_SAMPLES);
+            const data = new Float32Array(frames * bins);
+            const step = Math.max(1, Math.floor(wav.length / frames));
+            for (let t = 0; t < frames; t++) {
+              let s2 = 0;
+              let zc = 0;
+              const start = t * step;
+              const end = Math.min(wav.length, start + step);
+              for (let i = start; i < end; i++) {
+                s2 += wav[i] * wav[i];
+                if (i > start && ((wav[i] >= 0 && wav[i - 1] < 0) || (wav[i] < 0 && wav[i - 1] >= 0))) zc++;
+              }
+              const rms = Math.sqrt(s2 / Math.max(1, end - start));
+              const hf = Math.min(1, zc / Math.max(1, end - start));
+              for (let b = 0; b < bins; b++) {
+                const tilt = (b / (bins - 1)) * hf + (1 - b / (bins - 1)) * (1 - hf);
+                data[t * bins + b] = Math.log(rms * (0.2 + tilt) + 1e-6);
+              }
+            }
+            return {
+              frames,
+              bins,
+              data,
+              summary: computeSpectralSummary(wav, frames, bins, data, binCentersHz)
+            };
+          }
+        };
+      }
+
+      function synthesizeClip(word) {
+        const w = String(word || 'up').toLowerCase();
+        const N = SNAKE_CLIP_SAMPLES;
+        const out = new Float32Array(N);
+        let seed = 0;
+        for (let i = 0; i < w.length; i++) seed = (seed * 31 + w.charCodeAt(i)) >>> 0;
+        const rng = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return (seed / 4294967296) * 2 - 1;
+        };
+        function addFormantVowel(t0, t1, f0a, f0b, f1a, f1b, f2a, f2b, f3a, f3b, amp) {
+          const i0 = Math.floor(t0 * SNAKE_SAMPLE_RATE);
+          const i1 = Math.min(N, Math.floor(t1 * SNAKE_SAMPLE_RATE));
+          let p0 = 0;
+          let p1 = 0;
+          let p2 = 0;
+          let p3 = 0;
+          for (let i = i0; i < i1; i++) {
+            const u = (i - i0) / Math.max(1, i1 - i0);
+            const env = Math.sin(Math.PI * u);
+            p0 += (2 * Math.PI * (f0a + (f0b - f0a) * u)) / SNAKE_SAMPLE_RATE;
+            p1 += (2 * Math.PI * (f1a + (f1b - f1a) * u)) / SNAKE_SAMPLE_RATE;
+            p2 += (2 * Math.PI * (f2a + (f2b - f2a) * u)) / SNAKE_SAMPLE_RATE;
+            p3 += (2 * Math.PI * (f3a + (f3b - f3a) * u)) / SNAKE_SAMPLE_RATE;
+            const pulse = 0.5 + 0.5 * Math.sin(p0);
+            out[i] += amp * env * (0.55 * Math.sin(p1) + 0.40 * Math.sin(p2) + 0.20 * Math.sin(p3)) * (0.45 + 0.55 * pulse);
+          }
+        }
+        function addNoiseBand(t0, t1, fLo, fHi, amp) {
+          const i0 = Math.floor(t0 * SNAKE_SAMPLE_RATE);
+          const i1 = Math.min(N, Math.floor(t1 * SNAKE_SAMPLE_RATE));
+          const nS = i1 - i0;
+          for (let i = 0; i < nS; i++) {
+            const u = i / Math.max(1, nS);
+            const env = Math.sin(Math.PI * u);
+            const t = (i0 + i) / SNAKE_SAMPLE_RATE;
+            const r = rng();
+            let v = 0;
+            for (let m = 0; m < 6; m++) {
+              const fm = fLo + ((m + 0.5) / 6) * (fHi - fLo);
+              v += Math.sin(2 * Math.PI * fm * t + m * 1.7 + 0.3 * r);
+            }
+            out[i0 + i] += amp * env * (v / 6 + 0.25 * r);
+          }
+        }
+        if (w === 'up') {
+          addFormantVowel(0.22, 0.50, 135, 180, 640, 620, 1220, 1280, 2400, 2450, 1.0);
+          addNoiseBand(0.54, 0.61, 1400, 3200, 0.45);
+        } else if (w === 'down') {
+          addNoiseBand(0.16, 0.21, 1500, 3800, 0.40);
+          addFormantVowel(0.21, 0.78, 150, 115, 760, 420, 1320, 740, 2500, 2250, 1.0);
+        } else if (w === 'left') {
+          addFormantVowel(0.16, 0.52, 145, 130, 560, 520, 1850, 1780, 2550, 2500, 0.95);
+          addNoiseBand(0.54, 0.84, 3800, 7400, 0.75);
+        } else if (w === 'right') {
+          addFormantVowel(0.18, 0.72, 130, 165, 580, 420, 1080, 2300, 1550, 2700, 1.0);
+          addNoiseBand(0.74, 0.80, 3200, 6200, 0.35);
+        } else if (w === 'stop') {
+          addNoiseBand(0.12, 0.38, 4200, 7600, 0.85);
+          addNoiseBand(0.43, 0.48, 1800, 4400, 0.45);
+          addFormantVowel(0.48, 0.78, 140, 120, 740, 700, 1120, 1080, 2450, 2400, 0.95);
+        } else if (w === 'go') {
+          addNoiseBand(0.19, 0.24, 1100, 2100, 0.35);
+          addFormantVowel(0.24, 0.76, 130, 115, 430, 410, 780, 700, 2200, 2150, 1.0);
+        } else {
+          // 'tree' distraction: /t/ burst + /i:/ high F2
+          addNoiseBand(0.20, 0.26, 2600, 7200, 0.65);
+          addFormantVowel(0.27, 0.80, 155, 140, 290, 290, 2450, 2650, 3250, 3300, 1.0);
+        }
+        let s2 = 0;
+        for (let i = 0; i < N; i++) s2 += out[i] * out[i];
+        const gain = 0.12 / (Math.sqrt(s2 / N) || 1);
+        for (let i = 0; i < N; i++) out[i] *= gain;
+        return out;
+      }
+
+      function mixAtSnr(cleanSamples, snrDb, noiseType = 'white', seedVal = 1337) {
+        const clean = cleanSamples instanceof Float32Array ? cleanSamples.slice() : Float32Array.from(cleanSamples || []);
+        if (snrDb === null || snrDb === undefined || !Number.isFinite(Number(snrDb))) return clean;
+        const N = clean.length;
+        if (!N) return clean;
+        let s = (Number(seedVal) >>> 0) || 1337;
+        const noise = new Float32Array(N);
+        let pink = 0;
+        for (let i = 0; i < N; i++) {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          const wv = (s / 4294967296) * 2 - 1;
+          if (noiseType === 'pink') {
+            pink = 0.78 * pink + 0.22 * wv;
+            noise[i] = pink;
+          } else {
+            noise[i] = wv;
+          }
+        }
+        let cPow = 0;
+        let nPow = 0;
+        for (let i = 0; i < N; i++) {
+          cPow += clean[i] * clean[i];
+          nPow += noise[i] * noise[i];
+        }
+        cPow /= N;
+        nPow /= N;
+        if (cPow <= 1e-12 || nPow <= 1e-12) return clean;
+        const targetRatio = Math.pow(10, Number(snrDb) / 10);
+        const scale = Math.sqrt(cPow / (nPow * targetRatio));
+        const out = new Float32Array(N);
+        for (let i = 0; i < N; i++) out[i] = clean[i] + scale * noise[i];
+        return out;
+      }
+
+      function decodeWavBuffer(arrayBuffer) {
+        if (!arrayBuffer || arrayBuffer.byteLength < 44) {
+          throw new Error('WAV buffer too short');
+        }
+        const view = new DataView(arrayBuffer);
+        const tag = (off) => String.fromCharCode(
+          view.getUint8(off), view.getUint8(off + 1), view.getUint8(off + 2), view.getUint8(off + 3)
+        );
+        if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') {
+          throw new Error('Invalid RIFF/WAVE header');
+        }
+        let offset = 12;
+        let audioFormat = 1;
+        let numChannels = 1;
+        let sampleRate = SNAKE_SAMPLE_RATE;
+        let bitsPerSample = 16;
+        let dataOffset = -1;
+        let dataSize = 0;
+        while (offset + 8 <= view.byteLength) {
+          const cid = tag(offset);
+          const csize = view.getUint32(offset + 4, true);
+          const body = offset + 8;
+          if (cid === 'fmt ' && csize >= 16 && body + 16 <= view.byteLength) {
+            audioFormat = view.getUint16(body, true);
+            numChannels = Math.max(1, view.getUint16(body + 2, true));
+            sampleRate = Math.max(1000, view.getUint32(body + 4, true));
+            bitsPerSample = view.getUint16(body + 14, true);
+          } else if (cid === 'data') {
+            dataOffset = body;
+            dataSize = Math.min(csize, view.byteLength - body);
+            break;
+          }
+          offset = body + csize + (csize & 1);
+        }
+        if (dataOffset < 0 || dataSize <= 0) {
+          throw new Error('Missing WAV data chunk');
+        }
+        const bytesPerSample = Math.max(1, bitsPerSample >> 3);
+        const frameBytes = bytesPerSample * numChannels;
+        const nFrames = Math.floor(dataSize / frameBytes);
+        const samples = new Float32Array(nFrames);
+        for (let i = 0; i < nFrames; i++) {
+          let acc = 0;
+          const base = dataOffset + i * frameBytes;
+          for (let ch = 0; ch < numChannels; ch++) {
+            const p = base + ch * bytesPerSample;
+            let val = 0;
+            if (audioFormat === 3 && bitsPerSample === 32) {
+              val = view.getFloat32(p, true);
+            } else if (bitsPerSample === 8) {
+              val = (view.getUint8(p) - 128) / 128;
+            } else if (bitsPerSample === 16) {
+              val = view.getInt16(p, true) / 32768;
+            } else if (bitsPerSample === 24) {
+              const b0 = view.getUint8(p);
+              const b1 = view.getUint8(p + 1);
+              const b2 = view.getInt8(p + 2);
+              val = ((b2 << 16) | (b1 << 8) | b0) / 8388608;
+            } else if (bitsPerSample === 32) {
+              val = view.getInt32(p, true) / 2147483648;
+            }
+            acc += Number.isFinite(val) ? val : 0;
+          }
+          samples[i] = acc / numChannels;
+        }
+        return { samples, sampleRate };
+      }
+
+      function extractAcousticDescriptor(feat, binCentersHz) {
+        const frames = Math.max(1, feat.frames || 1);
+        const bins = Math.max(1, feat.bins || 1);
+        const data = feat.data || new Float32Array(frames * bins);
+        const centers = binCentersHz && binCentersHz.length === bins ? binCentersHz : defaultBinCenters(bins);
+        let maxLog = -Infinity;
+        for (let i = 0; i < data.length; i++) {
+          if (Number.isFinite(data[i]) && data[i] > maxLog) maxLog = data[i];
+        }
+        if (!Number.isFinite(maxLog)) maxLog = 0;
+        const bFloor = new Float32Array(bins);
+        for (let b = 0; b < bins; b++) {
+          const col = new Float32Array(frames);
+          for (let t = 0; t < frames; t++) {
+            const v = data[t * bins + b];
+            col[t] = Number.isFinite(v) ? Math.exp(Math.max(-20, v - maxLog)) : 0;
+          }
+          col.sort();
+          bFloor[b] = col[Math.floor(frames * 0.15)];
+        }
+        const fESub = new Float32Array(frames);
+        let maxSub = 0;
+        for (let t = 0; t < frames; t++) {
+          let s = 0;
+          const off = t * bins;
+          for (let b = 0; b < bins; b++) {
+            const v = data[off + b];
+            const lin = Number.isFinite(v) ? Math.exp(Math.max(-20, v - maxLog)) : 0;
+            s += Math.max(0, lin - bFloor[b]);
+          }
+          fESub[t] = s;
+          if (s > maxSub) maxSub = s;
+        }
+        let t0 = 0;
+        let t1 = frames - 1;
+        while (t0 < frames - 1 && fESub[t0] < 0.12 * maxSub) t0++;
+        while (t1 > t0 && fESub[t1] < 0.12 * maxSub) t1--;
+        const span = Math.max(1, t1 - t0 + 1);
+        const edges = [50, 500, 1000, 1750, 2900, 4600, 8000];
+        const binBand = new Int32Array(bins);
+        for (let b = 0; b < bins; b++) {
+          let idx = 5;
+          for (let k = 0; k < 6; k++) {
+            if (centers[b] < edges[k + 1]) {
+              idx = k;
+              break;
+            }
+          }
+          binBand[b] = idx;
+        }
+        const desc = new Float32Array(30);
+        let tot = 1e-12;
+        for (let t = t0; t <= t1; t++) {
+          const q = Math.min(3, Math.floor(((t - t0) / span) * 4));
+          const off = t * bins;
+          for (let b = 0; b < bins; b++) {
+            const v = data[off + b];
+            const lin = Number.isFinite(v) ? Math.exp(Math.max(-20, v - maxLog)) : 0;
+            const e = Math.max(0, lin - bFloor[b]);
+            desc[q * 6 + binBand[b]] += e;
+            tot += e;
+          }
+        }
+        for (let i = 0; i < 24; i++) desc[i] /= tot;
+        desc[24] = span / frames;
+        desc[25] = (desc[4] + desc[5]) - (desc[22] + desc[23]);
+        desc[26] = (desc[3] + desc[9] + desc[15] + desc[21]) - (desc[2] + desc[8] + desc[14] + desc[20]);
+        desc[27] = (desc[15] + desc[16] + desc[21] + desc[22]) - (desc[3] + desc[4] + desc[9] + desc[10]);
+        desc[28] = desc[0] + desc[6] + desc[12] + desc[18];
+        desc[29] = desc[18] + desc[19] + desc[20] + desc[21] + desc[22] + desc[23];
+        return desc;
+      }
+
+      const templateCache = new Map();
+      function getFrontEndTemplates(frontend) {
+        const key = `${frontend.id}:${frontend.nBins}:${frontend.name || ''}`;
+        if (templateCache.has(key)) return templateCache.get(key);
+        const refs = {};
+        for (let i = 0; i < SNAKE_CLIP_WORDS.length; i++) {
+          const w = SNAKE_CLIP_WORDS[i];
+          const feat = frontend.extract(synthesizeClip(w), SNAKE_SAMPLE_RATE);
+          refs[w] = extractAcousticDescriptor(feat, frontend.binCentersHz);
+        }
+        let maxPairDist = 0;
+        for (let i = 0; i < SNAKE_CLIP_WORDS.length; i++) {
+          for (let j = i + 1; j < SNAKE_CLIP_WORDS.length; j++) {
+            const a = refs[SNAKE_CLIP_WORDS[i]];
+            const b = refs[SNAKE_CLIP_WORDS[j]];
+            let d2 = 0;
+            for (let k = 0; k < 30; k++) {
+              const df = a[k] - b[k];
+              d2 += df * df;
+            }
+            if (d2 > maxPairDist) maxPairDist = d2;
+          }
+        }
+        const bundle = { refs, discriminative: maxPairDist > 1e-6 };
+        templateCache.set(key, bundle);
+        return bundle;
+      }
+
+      function makeEmptyProbs() {
+        const p = {};
+        for (let i = 0; i < SNAKE_CLIP_WORDS.length; i++) p[SNAKE_CLIP_WORDS[i]] = 0;
+        return p;
+      }
+
+      function makeDirectCommandProbs(cmd, conf) {
+        const probs = makeEmptyProbs();
+        const c = Number.isFinite(conf) ? Math.max(0, Math.min(1, conf)) : 0.96;
+        const rem = (1 - c) / Math.max(1, SNAKE_CLIP_WORDS.length - 1);
+        for (let i = 0; i < SNAKE_CLIP_WORDS.length; i++) {
+          const w = SNAKE_CLIP_WORDS[i];
+          probs[w] = w === cmd ? c : rem;
+        }
+        return probs;
+      }
+
+      function runAcousticPredict(input, frontend, modelCfg) {
+        const hasAudio = input && input.samples && input.samples.length > 0;
+        if (!hasAudio) {
+          const rawLabel = input && input.command ? String(input.command).toLowerCase().trim() : '';
+          const conf = input && Number.isFinite(input.confidence) ? Number(input.confidence) : 0.96;
+          return {
+            command: SNAKE_COMMANDS.includes(rawLabel) ? rawLabel : null,
+            rawLabel: rawLabel || null,
+            confidence: conf,
+            probs: makeDirectCommandProbs(rawLabel, conf),
+            latencyMs: modelCfg.latencyMs,
+            misfired: false,
+            reason: SNAKE_COMMANDS.includes(rawLabel) ? 'accepted' : 'non_command',
+            features: input && input.features ? input.features : null
+          };
+        }
+
+        const sr = Number.isFinite(input.sampleRate) ? input.sampleRate : SNAKE_SAMPLE_RATE;
+        const wav = sanitizeWaveform(input.samples, sr, SNAKE_CLIP_SAMPLES);
+        const feat = frontend.extract(wav, SNAKE_SAMPLE_RATE);
+        const rms = feat && feat.summary && Number.isFinite(feat.summary.rms)
+          ? feat.summary.rms
+          : computeWaveformStats(wav).rms;
+        if (!input.skipVad && rms < gateConfig.vadRmsThreshold) {
+          return {
+            command: null,
+            rawLabel: 'silence',
+            confidence: 0,
+            probs: makeEmptyProbs(),
+            latencyMs: modelCfg.latencyMs,
+            misfired: false,
+            reason: 'silence',
+            features: feat
+          };
+        }
+
+        const tpl = getFrontEndTemplates(frontend);
+        if (!tpl.discriminative) {
+          // Zero-variance mock front-end fallback
+          const fallbackLabel = input.command ? String(input.command).toLowerCase().trim() : 'go';
+          const conf = Number.isFinite(input.confidence) ? Number(input.confidence) : 0.92;
+          return {
+            command: SNAKE_COMMANDS.includes(fallbackLabel) ? fallbackLabel : null,
+            rawLabel: fallbackLabel,
+            confidence: conf,
+            probs: makeDirectCommandProbs(fallbackLabel, conf),
+            latencyMs: modelCfg.latencyMs,
+            misfired: false,
+            reason: SNAKE_COMMANDS.includes(fallbackLabel) ? 'accepted' : 'non_command',
+            features: feat
+          };
+        }
+
+        const desc = extractAcousticDescriptor(feat, frontend.binCentersHz);
+        const temp = modelCfg.temp || 22;
+        const logits = new Float64Array(SNAKE_CLIP_WORDS.length);
+        let maxLogit = -Infinity;
+        for (let i = 0; i < SNAKE_CLIP_WORDS.length; i++) {
+          const ref = tpl.refs[SNAKE_CLIP_WORDS[i]];
+          let l2 = 0;
+          for (let k = 0; k < 30; k++) {
+            const df = desc[k] - ref[k];
+            l2 += df * df;
+          }
+          const lg = -temp * l2;
+          logits[i] = lg;
+          if (lg > maxLogit) maxLogit = lg;
+        }
+        let sumExp = 0;
+        const exps = new Float64Array(SNAKE_CLIP_WORDS.length);
+        for (let i = 0; i < SNAKE_CLIP_WORDS.length; i++) {
+          exps[i] = Math.exp(logits[i] - maxLogit);
+          sumExp += exps[i];
+        }
+        const probs = {};
+        let bestWord = SNAKE_CLIP_WORDS[0];
+        let bestProb = -1;
+        for (let i = 0; i < SNAKE_CLIP_WORDS.length; i++) {
+          const w = SNAKE_CLIP_WORDS[i];
+          const p = exps[i] / (sumExp || 1);
+          probs[w] = p;
+          if (p > bestProb) {
+            bestProb = p;
+            bestWord = w;
+          }
+        }
+
+        let misfired = false;
+        let finalLabel = bestWord;
+        let finalConf = Number.isFinite(input.confidence) ? Number(input.confidence) : bestProb;
+        const isNoisyHmm = modelCfg.noisyConfuse && !input.deterministic &&
+          ((input.snrDb !== null && input.snrDb !== undefined && Number(input.snrDb) <= 5) || input.simulateNoise === true);
+        if (isNoisyHmm && SNAKE_COMMANDS.includes(bestWord) && Math.random() < 0.35) {
+          const dirs = ['up', 'down', 'left', 'right'];
+          const alts = dirs.filter((d) => d !== bestWord);
+          finalLabel = alts[Math.floor(Math.random() * alts.length)];
+          misfired = true;
+          finalConf = Math.max(0.68, finalConf * 0.88);
+        }
+
+        const isCmd = SNAKE_COMMANDS.includes(finalLabel);
+        return {
+          command: isCmd ? finalLabel : null,
+          rawLabel: finalLabel,
+          confidence: finalConf,
+          probs,
+          latencyMs: modelCfg.latencyMs,
+          misfired,
+          reason: isCmd ? 'accepted' : 'non_command',
+          features: feat
+        };
+      }
+
+      // ---------- DI Registry State ----------
+      const frontendRegistry = new Map();
+      const modelRegistry = new Map();
+      const FRONTEND_ALIASES = { logmel: 'log_mel', mel: 'log_mel', sinc: 'sincnet', dummy: 'mock' };
+      const MODEL_ALIASES = {
+        mel: 'mel_conformer',
+        sinc: 'sincnet_conformer',
+        whisper: 'whisper_tiny',
+        hmm_noisy: 'gmm_hmm',
+        hmm: 'gmm_hmm',
+        dsp: 'dsp_template'
+      };
+
+      const gateConfig = {
+        confidenceThreshold: 0.65,
+        cooldownMs: 350,
+        vadRmsThreshold: 0.012
+      };
+      let activeFrontendId = 'log_mel';
+      let activeModelId = 'mel_conformer';
+      let lastAcceptedAtMs = -Infinity;
+      let lastPrediction = null;
+      let lastFeatures = null;
+
+      // ---------- Snake Game State ----------
+      let snakeBody = [];
+      let snakeDir = { x: 1, y: 0 };
+      let nextDir = { x: 1, y: 0 };
+      let snakeFood = { x: 14, y: 6 };
+      let snakeScore = 0;
+      let snakeRunning = false;
+      let snakeGameOver = false;
+      let snakeWon = false;
+      let snakeStatusText = 'Paused';
       let snakeTimer = null;
       let snakePendingTimeouts = [];
 
@@ -2727,31 +3742,36 @@
       }
 
       function placeSnakeFood() {
-        for (let tries = 0; tries < 100; tries++) {
-          const fx = Math.floor(Math.random() * SNAKE_COLS);
-          const fy = Math.floor(Math.random() * SNAKE_ROWS);
-          if (!snakeBody.some((s) => s.x === fx && s.y === fy)) {
-            snakeFood = { x: fx, y: fy };
-            return;
+        const occupied = new Set(snakeBody.map((s) => `${s.x},${s.y}`));
+        const freeCells = [];
+        for (let y = 0; y < SNAKE_ROWS; y++) {
+          for (let x = 0; x < SNAKE_COLS; x++) {
+            if (!occupied.has(`${x},${y}`)) freeCells.push({ x, y });
           }
         }
+        if (!freeCells.length) return false;
+        snakeFood = freeCells[Math.floor(Math.random() * freeCells.length)];
+        return true;
       }
 
-      function resetSnake() {
-        clearSnakePending();
-        snakeBody = [{ x: 6, y: 6 }, { x: 5, y: 6 }, { x: 4, y: 6 }];
-        snakeDir = { x: 1, y: 0 };
-        nextDir = { x: 1, y: 0 };
-        snakeScore = 0;
-        snakeGameOver = false;
-        snakeRunning = false;
-        if (snakeTimer) { clearInterval(snakeTimer); snakeTimer = null; }
-        placeSnakeFood();
-        updateSnakeUI('Paused');
-        drawSnake();
+      function getGameSnapshot() {
+        return {
+          cols: SNAKE_COLS,
+          rows: SNAKE_ROWS,
+          body: snakeBody.map((s) => ({ x: s.x, y: s.y })),
+          dir: { x: snakeDir.x, y: snakeDir.y },
+          nextDir: { x: nextDir.x, y: nextDir.y },
+          food: { x: snakeFood.x, y: snakeFood.y },
+          score: snakeScore,
+          running: snakeRunning,
+          gameOver: snakeGameOver,
+          won: snakeWon,
+          status: snakeStatusText
+        };
       }
 
       function updateSnakeUI(statusText) {
+        if (statusText) snakeStatusText = statusText;
         const sc = document.getElementById('snake-score');
         const st = document.getElementById('snake-status');
         const btn = document.getElementById('snake-toggle');
@@ -2760,10 +3780,33 @@
         if (btn) btn.textContent = snakeRunning ? 'Pause ("stop")' : (snakeGameOver ? 'Restart ("go")' : 'Play ("go")');
       }
 
+      function resetSnake() {
+        clearSnakePending();
+        lastAcceptedAtMs = -Infinity;
+        snakeBody = [{ x: 6, y: 6 }, { x: 5, y: 6 }, { x: 4, y: 6 }];
+        snakeDir = { x: 1, y: 0 };
+        nextDir = { x: 1, y: 0 };
+        snakeScore = 0;
+        snakeGameOver = false;
+        snakeWon = false;
+        snakeRunning = false;
+        if (snakeTimer) {
+          clearInterval(snakeTimer);
+          snakeTimer = null;
+        }
+        placeSnakeFood();
+        updateSnakeUI('Paused');
+        drawSnake();
+        return getGameSnapshot();
+      }
+
       function setSnakeRunning(run) {
         if (run && snakeGameOver) resetSnake();
-        snakeRunning = run;
-        if (snakeTimer) { clearInterval(snakeTimer); snakeTimer = null; }
+        snakeRunning = Boolean(run);
+        if (snakeTimer) {
+          clearInterval(snakeTimer);
+          snakeTimer = null;
+        }
         if (snakeRunning) {
           snakeTimer = setInterval(stepSnake, 185);
           updateSnakeUI('Running');
@@ -2774,59 +3817,235 @@
       }
 
       function stepSnake() {
-        if (!snakeRunning) return;
-        snakeDir = nextDir;
+        if (!snakeRunning || snakeGameOver) return false;
+        snakeDir = { x: nextDir.x, y: nextDir.y };
         const head = { x: snakeBody[0].x + snakeDir.x, y: snakeBody[0].y + snakeDir.y };
         const hitWall = head.x < 0 || head.x >= SNAKE_COLS || head.y < 0 || head.y >= SNAKE_ROWS;
-        const hitSelf = snakeBody.some((s) => s.x === head.x && s.y === head.y);
+        const willEat = !hitWall && head.x === snakeFood.x && head.y === snakeFood.y;
+        const bodyToCheck = willEat ? snakeBody : snakeBody.slice(0, -1);
+        const hitSelf = bodyToCheck.some((s) => s.x === head.x && s.y === head.y);
         if (hitWall || hitSelf) {
           snakeGameOver = true;
           snakeRunning = false;
-          clearInterval(snakeTimer);
-          snakeTimer = null;
+          if (snakeTimer) {
+            clearInterval(snakeTimer);
+            snakeTimer = null;
+          }
           updateSnakeUI('Crashed!');
           drawSnake();
-          return;
+          return false;
         }
         snakeBody.unshift(head);
-        if (head.x === snakeFood.x && head.y === snakeFood.y) {
+        if (willEat) {
           snakeScore++;
-          placeSnakeFood();
+          if (!placeSnakeFood()) {
+            snakeWon = true;
+            snakeGameOver = true;
+            snakeRunning = false;
+            if (snakeTimer) {
+              clearInterval(snakeTimer);
+              snakeTimer = null;
+            }
+            updateSnakeUI('You Win!');
+            drawSnake();
+            return false;
+          }
           updateSnakeUI('Running');
         } else {
           snakeBody.pop();
         }
         drawSnake();
+        return true;
       }
 
-      function dispatchVoiceCommand(cmd) {
-        const prof = SNAKE_PROFILES[document.getElementById('snake-model').value] || SNAKE_PROFILES.mel;
+      function applySnakeCommand(cmd) {
+        if (cmd === 'stop') {
+          setSnakeRunning(false);
+          return 'stop';
+        }
+        if (cmd === 'go') {
+          setSnakeRunning(true);
+          return 'go';
+        }
+        if (snakeGameOver) return 'game_over';
+        if (!snakeRunning) setSnakeRunning(true);
+        const cand = SNAKE_DIR_MAP[cmd];
+        if (cand) {
+          if (cand.x === -snakeDir.x && cand.y === -snakeDir.y) {
+            return '180_guard';
+          }
+          nextDir = { x: cand.x, y: cand.y };
+          return 'turned';
+        }
+        return 'ignored';
+      }
+
+      function applyCommandGate(rawRes, payload) {
+        const base = Object.assign({
+          command: null,
+          rawLabel: null,
+          confidence: 0,
+          probs: makeEmptyProbs(),
+          latencyMs: 0,
+          misfired: false,
+          reason: 'non_command',
+          features: null
+        }, rawRes || {});
+
+        if (base.reason === 'silence' || base.rawLabel === 'silence') {
+          return Object.assign({}, base, { command: null, rawLabel: 'silence', reason: 'silence' });
+        }
+
+        const labelNorm = String(base.rawLabel || base.command || '').toLowerCase().trim();
+        if (!SNAKE_COMMANDS.includes(labelNorm)) {
+          return Object.assign({}, base, { command: null, rawLabel: labelNorm || base.rawLabel, reason: 'non_command' });
+        }
+
+        const conf = Number.isFinite(base.confidence) ? Number(base.confidence) : 0;
+        if (gateConfig.confidenceThreshold > 0 && conf <= gateConfig.confidenceThreshold) {
+          return Object.assign({}, base, {
+            command: null,
+            rawLabel: labelNorm,
+            confidence: conf,
+            reason: 'low_confidence'
+          });
+        }
+
+        const tNow = nowMs();
+        const bypass = Boolean(payload && payload.bypassCooldown);
+        if (!bypass && gateConfig.cooldownMs > 0 && (tNow - lastAcceptedAtMs) < gateConfig.cooldownMs) {
+          return Object.assign({}, base, {
+            command: null,
+            rawLabel: labelNorm,
+            confidence: conf,
+            reason: 'cooldown'
+          });
+        }
+
+        lastAcceptedAtMs = tNow;
+        return Object.assign({}, base, {
+          command: labelNorm,
+          rawLabel: labelNorm,
+          confidence: conf,
+          reason: 'accepted'
+        });
+      }
+
+      function syncDiUI() {
+        const feSel = document.getElementById('snake-frontend');
+        const mSel = document.getElementById('snake-model');
+        const badge = document.getElementById('snake-di-badge');
+        if (feSel) {
+          const existing = new Set(Array.from(feSel.options || []).map((o) => o.value));
+          frontendRegistry.forEach((fe) => {
+            if (!existing.has(fe.id) && typeof document.createElement === 'function') {
+              const opt = document.createElement('option');
+              opt.value = fe.id;
+              opt.textContent = `FE: ${fe.name || fe.id}`;
+              feSel.appendChild(opt);
+            }
+          });
+          feSel.value = activeFrontendId;
+        }
+        if (mSel) {
+          const existing = new Set(Array.from(mSel.options || []).map((o) => o.value));
+          modelRegistry.forEach((m) => {
+            if (!existing.has(m.id) && typeof document.createElement === 'function') {
+              const opt = document.createElement('option');
+              opt.value = m.id;
+              opt.textContent = `${m.name || m.id} (~${m.latencyMs || 0} ms)`;
+              mSel.appendChild(opt);
+            }
+          });
+          mSel.value = activeModelId;
+        }
+        if (badge) {
+          badge.textContent = `FE: ${activeFrontendId} • Model: ${activeModelId}`;
+        }
+      }
+
+      function renderPredictionTelemetry(gated, modelName) {
         const log = document.getElementById('snake-cmd-log');
-        const dirs = ['up', 'down', 'left', 'right'];
-        let actual = cmd;
-        let misfired = false;
-        if (dirs.includes(cmd) && Math.random() < prof.errRate) {
-          const alts = dirs.filter((d) => d !== cmd);
-          actual = alts[Math.floor(Math.random() * alts.length)];
-          misfired = true;
+        const predEl = document.getElementById('snake-pred-readout');
+        const gateEl = document.getElementById('snake-gate-readout');
+        const probsEl = document.getElementById('snake-probs-bars');
+        const pct = Math.round((gated.confidence || 0) * 100);
+
+        if (predEl) {
+          predEl.textContent = `${gated.rawLabel || '—'} (${pct}%, ${Math.round(gated.latencyMs || 0)} ms)`;
+        }
+        if (gateEl) {
+          gateEl.textContent = gated.reason;
         }
         if (log) {
-          log.textContent = misfired
-            ? `Spoken "${cmd}" → MISFIRED "${actual}" (${prof.delayMs} ms)`
-            : `Queued "${actual}" (+${prof.delayMs} ms via ${prof.name})`;
-        }
-        const tid = setTimeout(() => {
-          snakePendingTimeouts = snakePendingTimeouts.filter((id) => id !== tid);
-          if (actual === 'stop') { setSnakeRunning(false); return; }
-          if (actual === 'go') { setSnakeRunning(true); return; }
-          if (!snakeRunning && !snakeGameOver) setSnakeRunning(true);
-          const map = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
-          const cand = map[actual];
-          if (cand && !(cand.x === -snakeDir.x && cand.y === -snakeDir.y)) {
-            nextDir = cand;
+          if (gated.reason === 'accepted') {
+            log.textContent = gated.misfired
+              ? `MISFIRED "${gated.command}" (${pct}%, +${gated.latencyMs} ms via ${modelName})`
+              : `Accepted "${gated.command}" (${pct}%, +${gated.latencyMs} ms via ${modelName})`;
+          } else {
+            log.textContent = `Blocked (${gated.reason}): "${gated.rawLabel || '—'}" (${pct}%)`;
           }
-        }, prof.delayMs);
-        snakePendingTimeouts.push(tid);
+        }
+        if (probsEl && gated.probs) {
+          probsEl.innerHTML = SNAKE_COMMANDS.map((w) => {
+            const p = Math.max(0, Math.min(1, Number(gated.probs[w]) || 0));
+            const wpct = Math.round(p * 100);
+            const isTop = gated.rawLabel === w;
+            return `<div class="space-y-0.5">
+              <div class="flex justify-between font-mono">
+                <span class="${isTop ? 'font-bold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${w}</span>
+                <span>${wpct}%</span>
+              </div>
+              <div class="snake-meter-track">
+                <div class="snake-meter-fill" style="width:${wpct}%; background:${isTop ? 'var(--success)' : 'var(--muted-foreground)'};"></div>
+              </div>
+            </div>`;
+          }).join('');
+        }
+      }
+
+      function drawSnakeHeatmap() {
+        const canvas = document.getElementById('canvas-snake-heatmap');
+        if (!canvas || canvas.offsetParent === null) return;
+        const { ctx, w, h } = setupCanvas(canvas);
+        const C = getThemeColors();
+        ctx.clearRect(0, 0, w, h);
+        const label = document.getElementById('snake-heatmap-label');
+
+        if (!lastFeatures || !lastFeatures.data || !lastFeatures.frames || !lastFeatures.bins) {
+          if (label) label.textContent = `${activeFrontendId} • waiting for audio`;
+          ctx.fillStyle = C.muted;
+          ctx.font = '12px ui-monospace, monospace';
+          ctx.fillText('Run Clip Replay or Live Mic to inspect front-end activations', 12, h * 0.54);
+          return;
+        }
+
+        const frames = lastFeatures.frames;
+        const bins = lastFeatures.bins;
+        const data = lastFeatures.data;
+        if (label) label.textContent = `${activeFrontendId} • ${frames}×${bins}`;
+        let minV = Infinity;
+        let maxV = -Infinity;
+        for (let i = 0; i < data.length; i++) {
+          const v = data[i];
+          if (Number.isFinite(v)) {
+            if (v < minV) minV = v;
+            if (v > maxV) maxV = v;
+          }
+        }
+        const span = Math.max(1e-6, maxV - minV);
+        const cw = w / frames;
+        const rh = h / bins;
+        ctx.fillStyle = activeFrontendId === 'sincnet' ? C.c5 : C.c1;
+        for (let t = 0; t < frames; t++) {
+          const off = t * bins;
+          for (let b = 0; b < bins; b++) {
+            const norm = Math.max(0, Math.min(1, (data[off + b] - minV) / span));
+            ctx.globalAlpha = 0.06 + 0.92 * norm;
+            ctx.fillRect(t * cw, (bins - 1 - b) * rh, Math.ceil(cw), Math.ceil(rh));
+          }
+        }
+        ctx.globalAlpha = 1;
       }
 
       function drawSnake() {
@@ -2839,7 +4058,6 @@
         const cw = w / SNAKE_COLS;
         const ch = h / SNAKE_ROWS;
 
-        // Subtle grid
         ctx.strokeStyle = C.border;
         ctx.globalAlpha = 0.25;
         ctx.lineWidth = 1;
@@ -2851,13 +4069,11 @@
         }
         ctx.globalAlpha = 1;
 
-        // Food target
         ctx.fillStyle = C.warning;
         ctx.beginPath();
         ctx.arc((snakeFood.x + 0.5) * cw, (snakeFood.y + 0.5) * ch, Math.min(cw, ch) * 0.34, 0, Math.PI * 2);
         ctx.fill();
 
-        // Snake segments
         snakeBody.forEach((seg, idx) => {
           ctx.fillStyle = idx === 0 ? (snakeGameOver ? C.error : C.success) : C.c1;
           const pad = idx === 0 ? 1.5 : 2.5;
@@ -2865,25 +4081,550 @@
         });
 
         if (snakeGameOver) {
-          ctx.fillStyle = C.error;
+          ctx.fillStyle = snakeWon ? C.success : C.error;
           ctx.font = 'bold 14px ui-monospace, monospace';
-          ctx.fillText('CRASHED — Click "go" or Reset', Math.max(12, w * 0.25), h * 0.52);
+          const msg = snakeWon ? 'YOU WIN! — Click "go" or Reset' : 'CRASHED — Click "go" or Reset';
+          ctx.fillText(msg, Math.max(12, w * 0.22), h * 0.52);
         }
       }
 
-      document.getElementById('snake-toggle').addEventListener('click', () => setSnakeRunning(!snakeRunning));
-      document.getElementById('snake-reset').addEventListener('click', resetSnake);
-      document.querySelectorAll('.snake-cmd').forEach((b) => {
-        b.addEventListener('click', () => dispatchVoiceCommand(b.dataset.dir));
+      // ---------- Register Built-In Front-Ends & Models ----------
+      const diApi = {
+        registerFrontend(fe) {
+          if (!fe || typeof fe.id !== 'string' || typeof fe.extract !== 'function') {
+            throw new Error('FrontEndProvider requires { id, extract }');
+          }
+          frontendRegistry.set(fe.id, fe);
+          syncDiUI();
+          return fe;
+        },
+        registerModel(model) {
+          if (!model || typeof model.id !== 'string' || typeof model.predict !== 'function') {
+            throw new Error('ModelProvider requires { id, predict }');
+          }
+          modelRegistry.set(model.id, model);
+          syncDiUI();
+          return model;
+        },
+        setFrontend(id) {
+          const raw = String(id || '').trim();
+          const resolved = FRONTEND_ALIASES[raw] || raw;
+          if (!frontendRegistry.has(resolved)) {
+            const log = document.getElementById('snake-cmd-log');
+            if (log) log.textContent = `Unknown front-end: ${raw}`;
+            return false;
+          }
+          activeFrontendId = resolved;
+          syncDiUI();
+          return true;
+        },
+        setModel(id, syncDefaultFrontend = true) {
+          const raw = String(id || '').trim();
+          const resolved = MODEL_ALIASES[raw] || raw;
+          if (!modelRegistry.has(resolved)) {
+            const log = document.getElementById('snake-cmd-log');
+            if (log) log.textContent = `Unknown model: ${raw}`;
+            return false;
+          }
+          activeModelId = resolved;
+          const m = modelRegistry.get(resolved);
+          if (syncDefaultFrontend && m && m.defaultFrontendId && frontendRegistry.has(m.defaultFrontendId)) {
+            activeFrontendId = m.defaultFrontendId;
+          }
+          syncDiUI();
+          return true;
+        },
+        setGateConfig(cfg) {
+          if (!cfg || typeof cfg !== 'object') return Object.assign({}, gateConfig);
+          if (Number.isFinite(cfg.confidenceThreshold)) {
+            gateConfig.confidenceThreshold = Math.max(0, Math.min(0.99, Number(cfg.confidenceThreshold)));
+          }
+          if (Number.isFinite(cfg.cooldownMs)) {
+            gateConfig.cooldownMs = Math.max(0, Number(cfg.cooldownMs));
+            if (gateConfig.cooldownMs === 0) lastAcceptedAtMs = -Infinity;
+          }
+          if (Number.isFinite(cfg.vadRmsThreshold)) {
+            gateConfig.vadRmsThreshold = Math.max(0, Number(cfg.vadRmsThreshold));
+          }
+          const cSlider = document.getElementById('snake-conf-slider');
+          const cVal = document.getElementById('snake-conf-val');
+          const vSlider = document.getElementById('snake-vad-slider');
+          const vVal = document.getElementById('snake-vad-val');
+          const dSlider = document.getElementById('snake-debounce-slider');
+          const dVal = document.getElementById('snake-debounce-val');
+          if (cSlider) cSlider.value = String(gateConfig.confidenceThreshold);
+          if (cVal) cVal.textContent = gateConfig.confidenceThreshold.toFixed(2);
+          if (vSlider) vSlider.value = String(gateConfig.vadRmsThreshold);
+          if (vVal) vVal.textContent = gateConfig.vadRmsThreshold.toFixed(3);
+          if (dSlider) dSlider.value = String(gateConfig.cooldownMs);
+          if (dVal) dVal.textContent = `${Math.round(gateConfig.cooldownMs)} ms`;
+          return Object.assign({}, gateConfig);
+        },
+        getState() {
+          return {
+            frontendId: activeFrontendId,
+            modelId: activeModelId,
+            frontends: Array.from(frontendRegistry.keys()),
+            models: Array.from(modelRegistry.keys()),
+            gateConfig: Object.assign({}, gateConfig),
+            lastPrediction,
+            lastFeatures,
+            snake: getGameSnapshot()
+          };
+        },
+        dispatchInput(payload) {
+          const normPayload = typeof payload === 'string' ? { command: payload } : (payload || {});
+          const fe = frontendRegistry.get(activeFrontendId);
+          const model = modelRegistry.get(activeModelId);
+          if (!fe || !model) {
+            return { command: null, rawLabel: null, confidence: 0, probs: makeEmptyProbs(), latencyMs: 0, misfired: false, reason: 'error', queuedLatencyMs: 0 };
+          }
+          let rawRes;
+          try {
+            rawRes = model.predict(normPayload, fe);
+          } catch (err) {
+            rawRes = { command: null, rawLabel: null, confidence: 0, probs: makeEmptyProbs(), latencyMs: 0, misfired: false, reason: 'error', error: String(err && err.message ? err.message : err) };
+          }
+          const gated = applyCommandGate(rawRes, normPayload);
+          lastPrediction = gated;
+          if (gated.features && gated.features.data) {
+            lastFeatures = gated.features;
+            drawSnakeHeatmap();
+          }
+          renderPredictionTelemetry(gated, model.name || model.id);
+
+          const queuedLatencyMs = Math.max(0, Number(gated.latencyMs) || 0);
+          if (gated.reason === 'accepted' && gated.command) {
+            if (queuedLatencyMs === 0) {
+              const actionRes = applySnakeCommand(gated.command);
+              if (actionRes === '180_guard' || actionRes === 'game_over') {
+                const gateEl = document.getElementById('snake-gate-readout');
+                if (gateEl) gateEl.textContent = actionRes;
+              }
+            } else {
+              const tid = setTimeout(() => {
+                snakePendingTimeouts = snakePendingTimeouts.filter((id) => id !== tid);
+                const actionRes = applySnakeCommand(gated.command);
+                if (actionRes === '180_guard' || actionRes === 'game_over') {
+                  const gateEl = document.getElementById('snake-gate-readout');
+                  if (gateEl) gateEl.textContent = actionRes;
+                }
+              }, queuedLatencyMs);
+              snakePendingTimeouts.push(tid);
+            }
+          }
+          return Object.assign({}, gated, { queuedLatencyMs });
+        },
+        getGameState: getGameSnapshot,
+        resetGame: resetSnake,
+        stepGame: stepSnake,
+        synthesizeClip,
+        mixAtSnr,
+        decodeWavBuffer,
+        requestMic: startSnakeMic,
+        stopMic: stopSnakeMic
+      };
+
+      diApi.registerFrontend(createLogMelFrontEnd());
+      diApi.registerFrontend(createSincNetFrontEnd());
+      diApi.registerFrontend(createMockFrontEnd());
+
+      [
+        { id: 'mel_conformer', name: 'Mel-Conformer', defaultFrontendId: 'log_mel', latencyMs: 4, temp: 24, noisyConfuse: false },
+        { id: 'sincnet_conformer', name: 'SincNet-Conformer', defaultFrontendId: 'sincnet', latencyMs: 6, temp: 26, noisyConfuse: false },
+        { id: 'whisper_tiny', name: 'Whisper-tiny', defaultFrontendId: 'log_mel', latencyMs: 260, temp: 28, noisyConfuse: false },
+        { id: 'gmm_hmm', name: 'GMM-HMM', defaultFrontendId: 'log_mel', latencyMs: 5, temp: 20, noisyConfuse: true },
+        { id: 'dsp_template', name: 'DSP-Template', defaultFrontendId: 'log_mel', latencyMs: 3, temp: 22, noisyConfuse: false },
+        { id: 'deterministic', name: 'Deterministic DI', defaultFrontendId: 'mock', latencyMs: 0, temp: 24, noisyConfuse: false }
+      ].forEach((cfg) => {
+        diApi.registerModel({
+          id: cfg.id,
+          name: cfg.name,
+          defaultFrontendId: cfg.defaultFrontendId,
+          latencyMs: cfg.latencyMs,
+          predict(input, frontend) {
+            return runAcousticPredict(input, frontend, cfg);
+          }
+        });
       });
+
+      // ---------- Mode Tabs (Simulated / Clip Replay / Live Mic) ----------
+      const snakeModeTabs = Array.from(document.querySelectorAll('.snake-mode-tab'));
+      const snakeModePanels = Array.from(document.querySelectorAll('.snake-mode-panel'));
+      function setSnakeInputMode(mode) {
+        snakeModeTabs.forEach((btn) => {
+          const active = btn.dataset.snakeMode === mode;
+          btn.setAttribute('aria-selected', String(active));
+          btn.className = 'snake-mode-tab px-2 py-1.5 rounded-md font-medium ' +
+            (active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]');
+        });
+        snakeModePanels.forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== `snake-mode-${mode}`);
+        });
+      }
+      snakeModeTabs.forEach((btn, idx) => {
+        btn.addEventListener('click', () => setSnakeInputMode(btn.dataset.snakeMode));
+        btn.addEventListener('keydown', (e) => {
+          let target = null;
+          if (e.key === 'ArrowRight') target = snakeModeTabs[(idx + 1) % snakeModeTabs.length];
+          else if (e.key === 'ArrowLeft') target = snakeModeTabs[(idx - 1 + snakeModeTabs.length) % snakeModeTabs.length];
+          else if (e.key === 'Home') target = snakeModeTabs[0];
+          else if (e.key === 'End') target = snakeModeTabs[snakeModeTabs.length - 1];
+          if (target) {
+            e.preventDefault();
+            target.focus();
+            setSnakeInputMode(target.dataset.snakeMode);
+          }
+        });
+      });
+
+      // ---------- Mode 2: Clip Replay, SNR Mixer & WAV Upload ----------
+      let activeClipWord = 'up';
+      let uploadedWavSamples = null;
+      let sharedAudioCtx = null;
+
+      function getAudioContextSafe() {
+        if (sharedAudioCtx) return sharedAudioCtx;
+        const Ctx = (typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) || null;
+        if (!Ctx) return null;
+        try {
+          sharedAudioCtx = new Ctx();
+          return sharedAudioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playSamplesIfEnabled(samples) {
+        const chk = document.getElementById('snake-replay-audio');
+        if (chk && !chk.checked) return;
+        const ctx = getAudioContextSafe();
+        if (!ctx || typeof ctx.createBuffer !== 'function' || typeof ctx.createBufferSource !== 'function') return;
+        try {
+          if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            ctx.resume().catch(() => {});
+          }
+          const buf = ctx.createBuffer(1, samples.length, SNAKE_SAMPLE_RATE);
+          buf.getChannelData(0).set(samples);
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start();
+        } catch (_) {}
+      }
+
+      function syncSnrUI() {
+        const cleanChk = document.getElementById('snake-snr-clean');
+        const slider = document.getElementById('snake-snr-slider');
+        const valEl = document.getElementById('snake-snr-val');
+        const isClean = cleanChk ? cleanChk.checked : true;
+        if (valEl && slider) {
+          valEl.textContent = isClean ? 'Clean' : `${slider.value} dB`;
+        }
+      }
+
+      function runReplayPredict(clipWordOverride) {
+        if (clipWordOverride) {
+          activeClipWord = clipWordOverride;
+          uploadedWavSamples = null;
+          const wavStat = document.getElementById('snake-wav-status');
+          if (wavStat) wavStat.textContent = `Selected synthesized clip: "${activeClipWord}"`;
+        }
+        const cleanChk = document.getElementById('snake-snr-clean');
+        const snrSlider = document.getElementById('snake-snr-slider');
+        const noiseSel = document.getElementById('snake-noise-type');
+        const snrDb = cleanChk && cleanChk.checked ? null : (snrSlider ? Number(snrSlider.value) : 10);
+        const noiseType = noiseSel ? noiseSel.value : 'white';
+        const baseSamples = uploadedWavSamples ? uploadedWavSamples : synthesizeClip(activeClipWord);
+        const mixed = mixAtSnr(baseSamples, snrDb, noiseType);
+        playSamplesIfEnabled(mixed);
+        return diApi.dispatchInput({
+          samples: mixed,
+          sampleRate: SNAKE_SAMPLE_RATE,
+          snrDb,
+          source: uploadedWavSamples ? 'wav' : 'clip'
+        });
+      }
+
+      document.querySelectorAll('.snake-clip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const clip = btn.dataset.clip;
+          const sel = document.getElementById('snake-clip-select');
+          if (sel) sel.value = clip;
+          document.querySelectorAll('.snake-clip-btn').forEach((b) => {
+            const act = b.dataset.clip === clip;
+            b.className = 'snake-clip-btn px-2 py-1 rounded border border-[var(--border)] font-mono ' +
+              (act ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)] text-[var(--foreground)]');
+          });
+          runReplayPredict(clip);
+        });
+      });
+
+      const clipSelEl = document.getElementById('snake-clip-select');
+      if (clipSelEl) {
+        clipSelEl.addEventListener('change', () => {
+          activeClipWord = clipSelEl.value;
+          uploadedWavSamples = null;
+        });
+      }
+      const snrCleanEl = document.getElementById('snake-snr-clean');
+      if (snrCleanEl) snrCleanEl.addEventListener('change', syncSnrUI);
+      const snrSliderEl = document.getElementById('snake-snr-slider');
+      if (snrSliderEl) {
+        snrSliderEl.addEventListener('input', () => {
+          if (snrCleanEl) snrCleanEl.checked = false;
+          syncSnrUI();
+        });
+      }
+      const replayBtnEl = document.getElementById('snake-replay-play');
+      if (replayBtnEl) replayBtnEl.addEventListener('click', () => runReplayPredict());
+
+      const wavInputEl = document.getElementById('snake-wav-file');
+      if (wavInputEl) {
+        wavInputEl.addEventListener('change', async () => {
+          const file = wavInputEl.files && wavInputEl.files[0];
+          const wavStat = document.getElementById('snake-wav-status');
+          if (!file) return;
+          try {
+            const buf = await file.arrayBuffer();
+            let decoded = null;
+            const ctx = getAudioContextSafe();
+            if (ctx && typeof ctx.decodeAudioData === 'function') {
+              try {
+                const audioBuf = await ctx.decodeAudioData(buf.slice(0));
+                decoded = {
+                  samples: audioBuf.getChannelData(0),
+                  sampleRate: audioBuf.sampleRate || SNAKE_SAMPLE_RATE
+                };
+              } catch (_) {
+                decoded = decodeWavBuffer(buf);
+              }
+            } else {
+              decoded = decodeWavBuffer(buf);
+            }
+            uploadedWavSamples = sanitizeWaveform(decoded.samples, decoded.sampleRate, SNAKE_CLIP_SAMPLES);
+            if (wavStat) wavStat.textContent = `Loaded "${file.name}" (${decoded.sampleRate} Hz → 16 kHz)`;
+            runReplayPredict();
+          } catch (err) {
+            uploadedWavSamples = null;
+            if (wavStat) wavStat.textContent = `WAV decode failed: ${err && err.message ? err.message : 'unsupported file'}`;
+          }
+        });
+      }
+
+      // ---------- Mode 3: Live Microphone (AnalyserNode, Zero Console Errors) ----------
+      let micActive = false;
+      let micStream = null;
+      let micSourceNode = null;
+      let micAnalyser = null;
+      let micPollTimer = null;
+      let micLastTriggerMs = -Infinity;
+      const micRing = new Float32Array(SNAKE_CLIP_SAMPLES);
+      let micRingPos = 0;
+
+      function setMicStatus(msg) {
+        const el = document.getElementById('snake-mic-status');
+        if (el) el.textContent = msg;
+      }
+
+      function syncMicButton() {
+        const btn = document.getElementById('snake-mic-toggle');
+        if (btn) btn.textContent = micActive ? 'Stop Mic' : 'Start Mic';
+      }
+
+      function stopSnakeMic() {
+        if (micPollTimer) {
+          clearInterval(micPollTimer);
+          micPollTimer = null;
+        }
+        if (micSourceNode && typeof micSourceNode.disconnect === 'function') {
+          try { micSourceNode.disconnect(); } catch (_) {}
+        }
+        if (micStream && typeof micStream.getTracks === 'function') {
+          try {
+            micStream.getTracks().forEach((tr) => {
+              if (tr && typeof tr.stop === 'function') tr.stop();
+            });
+          } catch (_) {}
+        }
+        micStream = null;
+        micSourceNode = null;
+        micAnalyser = null;
+        if (micActive) {
+          micActive = false;
+          syncMicButton();
+          setMicStatus('Microphone stopped.');
+        }
+      }
+
+      async function startSnakeMic() {
+        if (micActive) {
+          stopSnakeMic();
+          return { ok: true, active: false };
+        }
+        if (typeof window !== 'undefined' && window.isSecureContext === false) {
+          setMicStatus('Microphone requires HTTPS or localhost (insecure context) — use Clip Replay or Simulated/Keyboard controls.');
+          return { ok: false, reason: 'insecure_context' };
+        }
+        if (typeof navigator === 'undefined' || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+          setMicStatus('Microphone API unavailable in this environment — use Clip Replay or Simulated/Keyboard controls.');
+          return { ok: false, reason: 'unavailable' };
+        }
+        const ctx = getAudioContextSafe();
+        if (!ctx || typeof ctx.createMediaStreamSource !== 'function' || typeof ctx.createAnalyser !== 'function') {
+          setMicStatus('Web Audio API unavailable in this environment — use Clip Replay or Simulated/Keyboard controls.');
+          return { ok: false, reason: 'audio_context_unavailable' };
+        }
+        try {
+          if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            await ctx.resume();
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
+          });
+          micStream = stream;
+          micSourceNode = ctx.createMediaStreamSource(stream);
+          micAnalyser = ctx.createAnalyser();
+          micAnalyser.fftSize = 2048;
+          micSourceNode.connect(micAnalyser);
+
+          const frameBuf = new Float32Array(micAnalyser.fftSize);
+          const hopMs = 50;
+          const srcRate = ctx.sampleRate || SNAKE_SAMPLE_RATE;
+          const srcHop = Math.max(1, Math.min(frameBuf.length, Math.round((srcRate * hopMs) / 1000)));
+          micRing.fill(0);
+          micRingPos = 0;
+          micActive = true;
+          syncMicButton();
+          setMicStatus('Microphone active (16 kHz ring buffer listening)...');
+
+          micPollTimer = setInterval(() => {
+            if (!micActive || !micAnalyser) return;
+            micAnalyser.getFloatTimeDomainData(frameBuf);
+            const tail = frameBuf.subarray(frameBuf.length - srcHop);
+            const dstHop = Math.max(1, Math.round((tail.length * SNAKE_SAMPLE_RATE) / srcRate));
+            for (let i = 0; i < dstHop; i++) {
+              const p = (i * (tail.length - 1)) / Math.max(1, dstHop - 1);
+              const i0 = Math.floor(p);
+              const i1 = Math.min(tail.length - 1, i0 + 1);
+              const v = tail[i0] * (1 - (p - i0)) + tail[i1] * (p - i0);
+              micRing[micRingPos] = Number.isFinite(v) ? v : 0;
+              micRingPos = (micRingPos + 1) % SNAKE_CLIP_SAMPLES;
+            }
+            const rms = computeWaveformStats(tail).rms;
+            const rmsEl = document.getElementById('snake-mic-rms-val');
+            const barEl = document.getElementById('snake-mic-rms-bar');
+            if (rmsEl) rmsEl.textContent = rms.toFixed(3);
+            if (barEl) barEl.style.width = `${Math.min(100, Math.round(rms * 500))}%`;
+
+            const tNow = nowMs();
+            if (rms >= gateConfig.vadRmsThreshold && (tNow - micLastTriggerMs) >= Math.max(350, gateConfig.cooldownMs)) {
+              micLastTriggerMs = tNow;
+              const ordered = new Float32Array(SNAKE_CLIP_SAMPLES);
+              const firstLen = SNAKE_CLIP_SAMPLES - micRingPos;
+              ordered.set(micRing.subarray(micRingPos), 0);
+              ordered.set(micRing.subarray(0, micRingPos), firstLen);
+              diApi.dispatchInput({ samples: ordered, sampleRate: SNAKE_SAMPLE_RATE, source: 'mic' });
+            }
+          }, hopMs);
+          return { ok: true, active: true };
+        } catch (err) {
+          stopSnakeMic();
+          const name = err && err.name ? err.name : 'Error';
+          if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+            setMicStatus('Microphone permission denied — use Clip Replay or Simulated/Keyboard controls.');
+          } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+            setMicStatus('No microphone device found — use Clip Replay or Simulated/Keyboard controls.');
+          } else {
+            setMicStatus(`Microphone unavailable (${name}) — use Clip Replay or Simulated/Keyboard controls.`);
+          }
+          return { ok: false, reason: name };
+        }
+      }
+
+      // ---------- Bind UI Controls & Keyboard ----------
+      const feSelectEl = document.getElementById('snake-frontend');
+      if (feSelectEl) {
+        feSelectEl.addEventListener('change', () => diApi.setFrontend(feSelectEl.value));
+      }
+      const modelSelectEl = document.getElementById('snake-model');
+      if (modelSelectEl) {
+        modelSelectEl.addEventListener('change', () => diApi.setModel(modelSelectEl.value, true));
+      }
+      const toggleBtnEl = document.getElementById('snake-toggle');
+      if (toggleBtnEl) {
+        toggleBtnEl.addEventListener('click', () => setSnakeRunning(!snakeRunning));
+      }
+      const resetBtnEl = document.getElementById('snake-reset');
+      if (resetBtnEl) {
+        resetBtnEl.addEventListener('click', resetSnake);
+      }
+      const micBtnEl = document.getElementById('snake-mic-toggle');
+      if (micBtnEl) {
+        micBtnEl.addEventListener('click', () => { startSnakeMic(); });
+      }
+      document.querySelectorAll('.snake-cmd').forEach((b) => {
+        b.addEventListener('click', () => {
+          diApi.dispatchInput({ command: b.dataset.dir, source: 'simulated', bypassCooldown: true });
+        });
+      });
+
+      const confSliderEl = document.getElementById('snake-conf-slider');
+      if (confSliderEl) {
+        confSliderEl.addEventListener('input', () => {
+          diApi.setGateConfig({ confidenceThreshold: parseFloat(confSliderEl.value) });
+        });
+      }
+      const vadSliderEl = document.getElementById('snake-vad-slider');
+      if (vadSliderEl) {
+        vadSliderEl.addEventListener('input', () => {
+          diApi.setGateConfig({ vadRmsThreshold: parseFloat(vadSliderEl.value) });
+        });
+      }
+      const debSliderEl = document.getElementById('snake-debounce-slider');
+      if (debSliderEl) {
+        debSliderEl.addEventListener('input', () => {
+          diApi.setGateConfig({ cooldownMs: parseInt(debSliderEl.value, 10) });
+        });
+      }
+
       window.addEventListener('keydown', (e) => {
-        if (!snakeRunning) return;
-        const keyMap = { w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
+        const demoPanel = document.getElementById('panel-demo');
+        if (demoPanel && demoPanel.classList.contains('hidden')) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const activeEl = document.activeElement;
+        if (activeEl) {
+          const tag = String(activeEl.tagName || '').toUpperCase();
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl.isContentEditable) return;
+          if (typeof activeEl.getAttribute === 'function' && activeEl.getAttribute('role') === 'tab') return;
+        }
+        const keyMap = {
+          w: 'up', W: 'up', ArrowUp: 'up',
+          s: 'down', S: 'down', ArrowDown: 'down',
+          a: 'left', A: 'left', ArrowLeft: 'left',
+          d: 'right', D: 'right', ArrowRight: 'right'
+        };
         if (keyMap[e.key]) {
           e.preventDefault();
-          dispatchVoiceCommand(keyMap[e.key]);
+          diApi.dispatchInput({ command: keyMap[e.key], source: 'keyboard', bypassCooldown: true });
+          return;
+        }
+        if (e.key === ' ' || e.code === 'Space') {
+          if (activeEl && String(activeEl.tagName || '').toUpperCase() === 'BUTTON') return;
+          e.preventDefault();
+          diApi.dispatchInput({ command: snakeRunning ? 'stop' : 'go', source: 'keyboard', bypassCooldown: true });
+          return;
+        }
+        if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          resetSnake();
         }
       });
+
+      if (typeof window !== 'undefined') window.SpeechSnakeDI = diApi;
+      if (typeof globalThis !== 'undefined') globalThis.SpeechSnakeDI = diApi;
+      syncDiUI();
+      syncSnrUI();
       resetSnake();
 
       // ---------- Unified Canvas Redraw & Theme Sync ----------
@@ -2895,6 +4636,7 @@
         const demoPanel = document.getElementById('panel-demo');
         if (demoPanel && !demoPanel.classList.contains('hidden')) {
           renderDemoPreview();
+          drawSnakeHeatmap();
         }
         drawSnake();
       }
