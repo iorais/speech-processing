@@ -7,3 +7,11 @@ model:
   type: conformer
   frontend: log_mel
   amp: false
+
+spec_augment:
+  enabled: true
+  time_mask_param: 20
+  num_time_masks: 2
+  freq_mask_param: 12
+  num_freq_masks: 2
+  iid_masks: true
