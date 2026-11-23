@@ -1,0 +1,21 @@
+line-length = 80
+target-version = "py312"
+src = ["src", "scripts", "apps", "tests"]
+
+[lint]
+select = ["E", "F", "I", "W", "UP", "B", "D"]
+ignore = [
+    # Package __init__.py re-export modules do not require docstrings.
+    "D104",
+    # Magic methods (__len__, __getitem__, etc.) are self-describing.
+    "D105",
+    # Google style documents constructor args on the class or __init__ flexibly.
+    "D107",
+]
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.per-file-ignores]
+# Test functions and helpers are self-describing via test names.
+"tests/*.py" = ["D101", "D102", "D103"]
