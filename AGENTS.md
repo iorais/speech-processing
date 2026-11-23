@@ -3,35 +3,46 @@
 ## 1. Roles & Collaboration Model
 
 - **Agent (Author + First-Pass Reviewer):** Writes modular, tested code, runs a
-  mandatory pre-commit review, keeps commits small and tagged, and opens clear
-  GitHub Pull Requests.
-- **Human (Reviewer + High-Level Steerer):** Reviews Pull Requests for
-  architecture, experimental design, and clarity, and steers direction via PR
-  comments or chat.
-- Communicate in simple, accurate language. Structure diffs and PR descriptions
+  mandatory pre-commit review, keeps commits small and tagged, and presents
+  clear **Chat Review Briefs** before landing work on `main`.
+- **Human (Reviewer + High-Level Steerer):** Reviews briefs and diffs directly
+  in chat for architecture, experimental design, and clarity, and steers
+  direction before approving merges.
+- Communicate in simple, accurate language. Structure commits and review briefs
   so the reviewer can focus on key design choices rather than boilerplate.
 
 ---
 
-## 2. GitHub PR Workflow (Option A)
+## 2. Chat-First Local-Branch Review Workflow (Option B)
 
 - **Never commit directly to `main`.** Always create a branch off an up-to-date
-  `main` using `<tag>/<short-slug>` (for example: `infra/review-process`,
-  `data/eda-tools`, `exp1/gmm-hmm`).
-- Keep each PR small and focused. Break large tasks into smaller PRs or a short
-  sequence of single-purpose commits.
-- Open PRs with `gh pr create` following `.github/pull_request_template.md`.
-  Include a **Guided Review Map** highlighting which files contain key design
-  decisions versus tests or boilerplate, plus any trade-offs or open questions.
-- **Addressing review feedback:** When asked to respond to PR comments, read
-  all conversation and inline review threads via `gh`, address each comment in
-  focused follow-up commit(s), re-run checks and agent review, push, and reply
-  concisely to each thread.
-- **Merge strategy:** Use **Rebase and merge** so every small tagged commit
-  stays intact in linear history on `main`. Wait for the human to merge (or
-  explicitly ask the agent to merge). On a solo GitHub repo, self-Approve and
-  Request Changes are disabled by GitHub, so reviewer feedback arrives as
-  `Comment` reviews.
+  `main` using `<tag>/<short-slug>` (for example: `exp0/phase0-foundation`,
+  `exp1/gmm-hmm`, `exp1/mel-conformer`).
+- Keep work small and focused. Break larger tasks into a short sequence of
+  single-purpose tagged commits.
+- **Chat Review Brief (before merging to `main`):** Once commits pass lint,
+  tests, and the pre-commit agent review gate, post a concise Chat Review Brief
+  in chat containing:
+  1. Plain-language summary of what changed and why.
+  2. **Guided Review Map** with clickable local `file://` links highlighting key
+     design decisions versus boilerplate or tests.
+  3. Compact list of the branch's small tagged commits.
+  4. Exact lint/test commands run and observed results.
+  5. Key catches from the agent review plus open questions or trade-offs.
+- **Addressing review feedback:** Apply chat steers in focused follow-up
+  commit(s), re-run checks and agent review, and summarize updates concisely in
+  chat.
+- **Merge & push strategy:** Wait for explicit approval in chat (e.g., *"LGTM,
+  merge"*). Then rebase/fast-forward the branch onto `main` (preserving every
+  small `[TAG]` commit in linear history), push `main` (`git push origin main`),
+  and delete the merged local branch.
+- **Parallel workstreams:** Once shared foundation code is on `main`, run
+  independent tasks (e.g., `exp1/gmm-hmm`, `exp1/mel-conformer`, and polish)
+  concurrently in separate git worktrees or isolated agent workspaces,
+  reviewing and rebasing each branch cleanly onto `main`.
+- *(Optional GitHub PRs: Only open a GitHub PR with `gh pr create` using
+  `.github/pull_request_template.md` when explicitly requested for a major
+  milestone.)*
 
 ---
 
