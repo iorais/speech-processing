@@ -1340,8 +1340,6 @@ def _gate_allows(
 
 def _make_callable_frontend(adapter_cls: type[Any], name: str, fn: Any) -> Any:
     params = inspect.signature(adapter_cls).parameters
-    if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
-        return adapter_cls(name, fn)
     kwargs: dict[str, Any] = {}
     for k in ("name", "frontend_name"):
         if k in params:
@@ -1353,6 +1351,8 @@ def _make_callable_frontend(adapter_cls: type[Any], name: str, fn: Any) -> Any:
             break
     if len(kwargs) == 2 or len(kwargs) == len(params):
         return adapter_cls(**kwargs)
+    if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return adapter_cls(name, fn)
     return adapter_cls(name, fn)
 
 
@@ -2358,7 +2358,8 @@ def test_tier2_f9_web_gate_keyboard_guards_and_mic_errors() -> None:
     const panelDemo = document.getElementById('panel-demo');
     const btns = Array.from(panelDemo.querySelectorAll('button'));
     const micBtn = btns.find(
-      (b) => /mic|microphone|live/i.test(b.textContent || b.id)
+      (b) => b.getAttribute('role') !== 'tab'
+        && /mic|microphone|live/i.test(b.textContent || b.id)
     );
     __assert.ok(micBtn, 'Missing Live Mic button in #panel-demo');
     micBtn.click();
@@ -2783,6 +2784,7 @@ def test_tier3_f9_web_pairwise_di_frontends_keyboard_and_clip_snr() -> None:
     const panelBtns = Array.from(panelDemo.querySelectorAll('button'));
     const replayBtn = panelBtns.find(
       (b) => b.id !== 'snake-toggle'
+        && b.getAttribute('role') !== 'tab'
         && /replay|clip|synthesize|test.*clip/i.test(b.textContent || b.id)
     );
     __assert.ok(replayBtn, 'Missing Clip Replay button in #panel-demo');
@@ -3086,6 +3088,7 @@ def test_tier4_scenario4_web_full_browser_session() -> None:
     const panelBtns = Array.from(panelDemo.querySelectorAll('button'));
     const replayBtn = panelBtns.find(
       (b) => b.id !== 'snake-toggle'
+        && b.getAttribute('role') !== 'tab'
         && /replay|clip|synthesize|test.*clip/i.test(b.textContent || b.id)
     );
     __assert.ok(replayBtn, 'Missing Clip Replay button in #panel-demo');
@@ -3111,7 +3114,8 @@ def test_tier4_scenario4_web_full_browser_session() -> None:
 
     // 3) Toggle required mic on (mock stream granted) then off -> track.stop()
     const micBtn = panelBtns.find(
-      (b) => /mic|microphone|live/i.test(b.textContent || b.id)
+      (b) => b.getAttribute('role') !== 'tab'
+        && /mic|microphone|live/i.test(b.textContent || b.id)
     );
     __assert.ok(micBtn, 'Missing Live Mic button in #panel-demo');
     micBtn.click();
@@ -3140,6 +3144,7 @@ def test_tier4_scenario4_web_full_browser_session() -> None:
 def test_tier4_scenario5_real_gsc_checkpoint_snake_integration() -> None:
     import joblib
     import pandas as pd
+
     from speech_kws.demo import (
         CommandGate,
         CommandPrediction,
