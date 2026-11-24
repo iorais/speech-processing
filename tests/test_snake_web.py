@@ -1628,3 +1628,145 @@ def test_keyboard_bypass_and_custom_model_vad_enforcement(
     assert out["silRes"]["command"] is None
     assert out["snapAfterSil"]["running"] is True
     assert out["snapAfterSil"]["nextDir"] == {"x": 0, "y": -1}
+
+
+def test_web_snake_tier5_edge_guards_and_mic_concurrency(
+    parsed_dom: DomSerializer,
+) -> None:
+    """Verify paused 180 guard, crash pending clear, mic lock, and NaN DSP."""
+    out = run_node_vm(
+        parsed_dom,
+        """
+        const di = window.SpeechSnakeDI;
+        di.setModel('deterministic');
+        di.setGateConfig({ cooldownMs: 0, vadRmsThreshold: 0.012 });
+
+        // 1. Paused 180-deg guard ('left' while facing right) must not start
+        di.resetGame();
+        const revPaused = di.dispatchInput({ command: 'left' });
+        const afterRevPaused = di.getGameState();
+
+        // 2. Crash clears pending delayed 'go' from whisper_tiny (260ms)
+        di.setModel('whisper_tiny');
+        di.resetGame();
+        di.dispatchInput({ command: 'go', confidence: 0.95 });
+        advanceTime(300); // running = true
+        di.dispatchInput({ command: 'go', confidence: 0.95 }); // queued 260ms
+        for (let i = 0; i < 30; i++) {
+          if (di.getGameState().gameOver) break;
+          di.stepGame();
+        }
+        const crashedSnap = di.getGameState();
+        advanceTime(350);
+        const afterCrashDelay = di.getGameState();
+
+        // 3. computeWaveformStats / mixAtSnr NaN & empty-string SNR guards
+        const clean = new Float32Array(1600).fill(0.25);
+        const mixedEmptySnr = di.mixAtSnr(clean, '');
+        const emptySnrUnmodified = mixedEmptySnr.every(
+          (v, i) => v === clean[i]
+        );
+
+        const noisyIn = new Float32Array(1600).fill(0.25);
+        noisyIn[0] = NaN;
+        noisyIn[1] = Infinity;
+        const mixedNan = di.mixAtSnr(noisyIn, 10);
+        const mixedNanAllFinite = mixedNan.every((v) => Number.isFinite(v));
+
+        // Loud waveform with one NaN sample must not be treated as silence
+        di.registerFrontend({
+          id: 'no_summary_fe',
+          name: 'No Summary FE',
+          nBins: 4,
+          extract() {
+            return { frames: 1, bins: 4, data: new Float32Array(4) };
+          }
+        });
+        di.registerModel({
+          id: 'no_feat_up_model',
+          name: 'No Feat Up',
+          defaultFrontendId: 'no_summary_fe',
+          latencyMs: 0,
+          predict() {
+            return {
+              command: 'up',
+              rawLabel: 'up',
+              confidence: 0.95,
+              probs: { up: 0.95 },
+              latencyMs: 0,
+              misfired: false,
+              reason: 'accepted'
+            };
+          }
+        });
+        di.setModel('no_feat_up_model');
+        di.resetGame();
+        const nanWavRes = di.dispatchInput({
+          samples: noisyIn, sampleRate: 16000
+        });
+
+        return {
+          revPaused,
+          afterRevPaused,
+          crashedSnap,
+          afterCrashDelay,
+          emptySnrUnmodified,
+          mixedNanAllFinite,
+          nanWavReason: nanWavRes.reason
+        };
+        """,
+    )
+    assert out["revPaused"]["reason"] == "accepted"
+    assert out["afterRevPaused"]["running"] is False
+    assert out["afterRevPaused"]["status"] == "Paused"
+    assert out["crashedSnap"]["gameOver"] is True
+    assert out["afterCrashDelay"]["gameOver"] is True
+    assert out["afterCrashDelay"]["running"] is False
+    assert out["emptySnrUnmodified"] is True
+    assert out["mixedNanAllFinite"] is True
+    assert out["nanWavReason"] == "accepted"
+
+    # 4. Concurrent requestMic() calls must share a single getUserMedia stream
+    mic_out = run_node_vm(
+        parsed_dom,
+        """
+        let gumCalls = 0;
+        const origGum = navigator.mediaDevices.getUserMedia.bind(
+          navigator.mediaDevices
+        );
+        navigator.mediaDevices.getUserMedia = () => {
+          gumCalls += 1;
+          return new Promise((resolve) => {
+            setTimeout(() => origGum().then(resolve), 20);
+          });
+        };
+
+        const p1 = window.SpeechSnakeDI.requestMic();
+        const p2 = window.SpeechSnakeDI.requestMic();
+        advanceTime(30);
+        const [r1, r2] = await Promise.all([p1, p2]);
+        const stopRes = await window.SpeechSnakeDI.requestMic();
+
+        // Cancel in-flight requestMic() by switching tab away mid-await
+        const p3 = window.SpeechSnakeDI.requestMic();
+        document.getElementById('tab-overview').click();
+        advanceTime(30);
+        const r3 = await p3;
+
+        return {
+          gumCalls,
+          r1Ok: r1.ok && r1.active,
+          r2Ok: r2.ok && r2.active,
+          stopActive: stopRes.active,
+          r3Cancelled: !r3.ok && r3.reason === 'cancelled',
+          tracksStopped: micTelemetry.tracksStopped
+        };
+        """,
+        mic_mode="granted",
+    )
+    assert mic_out["gumCalls"] == 2  # 1 for concurrent p1/p2, 1 for p3
+    assert mic_out["r1Ok"] is True
+    assert mic_out["r2Ok"] is True
+    assert mic_out["stopActive"] is False
+    assert mic_out["r3Cancelled"] is True
+    assert mic_out["tracksStopped"] == 2

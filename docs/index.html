@@ -3010,14 +3010,17 @@
         let sumSq = 0;
         let peak = 0;
         let zc = 0;
+        let prev = 0;
         for (let i = 0; i < N; i++) {
-          const v = samples[i];
+          const raw = samples[i];
+          const v = Number.isFinite(raw) ? raw : 0;
           sumSq += v * v;
           const a = Math.abs(v);
           if (a > peak) peak = a;
-          if (i > 0 && ((v >= 0 && samples[i - 1] < 0) || (v < 0 && samples[i - 1] >= 0))) {
+          if (i > 0 && ((v >= 0 && prev < 0) || (v < 0 && prev >= 0))) {
             zc++;
           }
+          prev = v;
         }
         return {
           rms: Math.sqrt(sumSq / N),
@@ -3367,8 +3370,14 @@
       }
 
       function mixAtSnr(cleanSamples, snrDb, noiseType = 'white', seedVal = 1337) {
-        const clean = cleanSamples instanceof Float32Array ? cleanSamples.slice() : Float32Array.from(cleanSamples || []);
-        if (snrDb === null || snrDb === undefined || !Number.isFinite(Number(snrDb))) return clean;
+        const rawClean = cleanSamples instanceof Float32Array ? cleanSamples : Float32Array.from(cleanSamples || []);
+        const clean = new Float32Array(rawClean.length);
+        for (let i = 0; i < rawClean.length; i++) {
+          clean[i] = Number.isFinite(rawClean[i]) ? rawClean[i] : 0;
+        }
+        if (snrDb === null || snrDb === undefined || String(snrDb).trim() === '' || !Number.isFinite(Number(snrDb))) {
+          return clean;
+        }
         const N = clean.length;
         if (!N) return clean;
         let s = (Number(seedVal) >>> 0) || 1337;
@@ -3828,6 +3837,7 @@
         if (hitWall || hitSelf) {
           snakeGameOver = true;
           snakeRunning = false;
+          clearSnakePending();
           if (snakeTimer) {
             clearInterval(snakeTimer);
             snakeTimer = null;
@@ -3843,6 +3853,7 @@
             snakeWon = true;
             snakeGameOver = true;
             snakeRunning = false;
+            clearSnakePending();
             if (snakeTimer) {
               clearInterval(snakeTimer);
               snakeTimer = null;
@@ -3869,12 +3880,12 @@
           return 'go';
         }
         if (snakeGameOver) return 'game_over';
-        if (!snakeRunning) setSnakeRunning(true);
         const cand = SNAKE_DIR_MAP[cmd];
         if (cand) {
           if (cand.x === -snakeDir.x && cand.y === -snakeDir.y) {
             return '180_guard';
           }
+          if (!snakeRunning) setSnakeRunning(true);
           nextDir = { x: cand.x, y: cand.y };
           return 'turned';
         }
@@ -4471,6 +4482,9 @@
 
       // ---------- Mode 3: Live Microphone (AnalyserNode, Zero Console Errors) ----------
       let micActive = false;
+      let micStarting = false;
+      let micStartToken = 0;
+      let micStartPromise = null;
       let micStream = null;
       let micSourceNode = null;
       let micAnalyser = null;
@@ -4490,6 +4504,9 @@
       }
 
       function stopSnakeMic() {
+        micStartToken++;
+        micStarting = false;
+        micStartPromise = null;
         if (micPollTimer) {
           clearInterval(micPollTimer);
           micPollTimer = null;
@@ -4519,6 +4536,9 @@
           stopSnakeMic();
           return { ok: true, active: false };
         }
+        if (micStarting && micStartPromise) {
+          return micStartPromise;
+        }
         if (typeof window !== 'undefined' && window.isSecureContext === false) {
           setMicStatus('Microphone requires HTTPS or localhost (insecure context) — use Clip Replay or Simulated/Keyboard controls.');
           return { ok: false, reason: 'insecure_context' };
@@ -4532,71 +4552,95 @@
           setMicStatus('Web Audio API unavailable in this environment — use Clip Replay or Simulated/Keyboard controls.');
           return { ok: false, reason: 'audio_context_unavailable' };
         }
-        try {
-          if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-            await ctx.resume();
-          }
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
-          });
-          micStream = stream;
-          micSourceNode = ctx.createMediaStreamSource(stream);
-          micAnalyser = ctx.createAnalyser();
-          micAnalyser.fftSize = 2048;
-          micSourceNode.connect(micAnalyser);
-
-          const frameBuf = new Float32Array(micAnalyser.fftSize);
-          const hopMs = 50;
-          const srcRate = ctx.sampleRate || SNAKE_SAMPLE_RATE;
-          const srcHop = Math.max(1, Math.min(frameBuf.length, Math.round((srcRate * hopMs) / 1000)));
-          micRing.fill(0);
-          micRingPos = 0;
-          micActive = true;
-          syncMicButton();
-          setMicStatus('Microphone active (16 kHz ring buffer listening)...');
-
-          micPollTimer = setInterval(() => {
-            if (!micActive || !micAnalyser) return;
-            micAnalyser.getFloatTimeDomainData(frameBuf);
-            const tail = frameBuf.subarray(frameBuf.length - srcHop);
-            const dstHop = Math.max(1, Math.round((tail.length * SNAKE_SAMPLE_RATE) / srcRate));
-            for (let i = 0; i < dstHop; i++) {
-              const p = (i * (tail.length - 1)) / Math.max(1, dstHop - 1);
-              const i0 = Math.floor(p);
-              const i1 = Math.min(tail.length - 1, i0 + 1);
-              const v = tail[i0] * (1 - (p - i0)) + tail[i1] * (p - i0);
-              micRing[micRingPos] = Number.isFinite(v) ? v : 0;
-              micRingPos = (micRingPos + 1) % SNAKE_CLIP_SAMPLES;
+        const token = ++micStartToken;
+        micStarting = true;
+        micStartPromise = (async () => {
+          let stream = null;
+          try {
+            if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+              await ctx.resume();
             }
-            const rms = computeWaveformStats(tail).rms;
-            const rmsEl = document.getElementById('snake-mic-rms-val');
-            const barEl = document.getElementById('snake-mic-rms-bar');
-            if (rmsEl) rmsEl.textContent = rms.toFixed(3);
-            if (barEl) barEl.style.width = `${Math.min(100, Math.round(rms * 500))}%`;
-
-            const tNow = nowMs();
-            if (rms >= gateConfig.vadRmsThreshold && (tNow - micLastTriggerMs) >= Math.max(350, gateConfig.cooldownMs)) {
-              micLastTriggerMs = tNow;
-              const ordered = new Float32Array(SNAKE_CLIP_SAMPLES);
-              const firstLen = SNAKE_CLIP_SAMPLES - micRingPos;
-              ordered.set(micRing.subarray(micRingPos), 0);
-              ordered.set(micRing.subarray(0, micRingPos), firstLen);
-              diApi.dispatchInput({ samples: ordered, sampleRate: SNAKE_SAMPLE_RATE, source: 'mic' });
+            if (token !== micStartToken) {
+              return { ok: false, reason: 'cancelled' };
             }
-          }, hopMs);
-          return { ok: true, active: true };
-        } catch (err) {
-          stopSnakeMic();
-          const name = err && err.name ? err.name : 'Error';
-          if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-            setMicStatus('Microphone permission denied — use Clip Replay or Simulated/Keyboard controls.');
-          } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-            setMicStatus('No microphone device found — use Clip Replay or Simulated/Keyboard controls.');
-          } else {
-            setMicStatus(`Microphone unavailable (${name}) — use Clip Replay or Simulated/Keyboard controls.`);
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
+            });
+            if (token !== micStartToken) {
+              if (stream && typeof stream.getTracks === 'function') {
+                try {
+                  stream.getTracks().forEach((tr) => {
+                    if (tr && typeof tr.stop === 'function') tr.stop();
+                  });
+                } catch (_) {}
+              }
+              return { ok: false, reason: 'cancelled' };
+            }
+            micStream = stream;
+            micSourceNode = ctx.createMediaStreamSource(stream);
+            micAnalyser = ctx.createAnalyser();
+            micAnalyser.fftSize = 2048;
+            micSourceNode.connect(micAnalyser);
+
+            const frameBuf = new Float32Array(micAnalyser.fftSize);
+            const hopMs = 50;
+            const srcRate = ctx.sampleRate || SNAKE_SAMPLE_RATE;
+            const srcHop = Math.max(1, Math.min(frameBuf.length, Math.round((srcRate * hopMs) / 1000)));
+            micRing.fill(0);
+            micRingPos = 0;
+            micActive = true;
+            syncMicButton();
+            setMicStatus('Microphone active (16 kHz ring buffer listening)...');
+
+            micPollTimer = setInterval(() => {
+              if (!micActive || !micAnalyser) return;
+              micAnalyser.getFloatTimeDomainData(frameBuf);
+              const tail = frameBuf.subarray(frameBuf.length - srcHop);
+              const dstHop = Math.max(1, Math.round((tail.length * SNAKE_SAMPLE_RATE) / srcRate));
+              for (let i = 0; i < dstHop; i++) {
+                const p = (i * (tail.length - 1)) / Math.max(1, dstHop - 1);
+                const i0 = Math.floor(p);
+                const i1 = Math.min(tail.length - 1, i0 + 1);
+                const v = tail[i0] * (1 - (p - i0)) + tail[i1] * (p - i0);
+                micRing[micRingPos] = Number.isFinite(v) ? v : 0;
+                micRingPos = (micRingPos + 1) % SNAKE_CLIP_SAMPLES;
+              }
+              const rms = computeWaveformStats(tail).rms;
+              const rmsEl = document.getElementById('snake-mic-rms-val');
+              const barEl = document.getElementById('snake-mic-rms-bar');
+              if (rmsEl) rmsEl.textContent = rms.toFixed(3);
+              if (barEl) barEl.style.width = `${Math.min(100, Math.round(rms * 500))}%`;
+
+              const tNow = nowMs();
+              if (rms >= gateConfig.vadRmsThreshold && (tNow - micLastTriggerMs) >= Math.max(350, gateConfig.cooldownMs)) {
+                micLastTriggerMs = tNow;
+                const ordered = new Float32Array(SNAKE_CLIP_SAMPLES);
+                const firstLen = SNAKE_CLIP_SAMPLES - micRingPos;
+                ordered.set(micRing.subarray(micRingPos), 0);
+                ordered.set(micRing.subarray(0, micRingPos), firstLen);
+                diApi.dispatchInput({ samples: ordered, sampleRate: SNAKE_SAMPLE_RATE, source: 'mic' });
+              }
+            }, hopMs);
+            return { ok: true, active: true };
+          } catch (err) {
+            stopSnakeMic();
+            const name = err && err.name ? err.name : 'Error';
+            if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+              setMicStatus('Microphone permission denied — use Clip Replay or Simulated/Keyboard controls.');
+            } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+              setMicStatus('No microphone device found — use Clip Replay or Simulated/Keyboard controls.');
+            } else {
+              setMicStatus(`Microphone unavailable (${name}) — use Clip Replay or Simulated/Keyboard controls.`);
+            }
+            return { ok: false, reason: name };
+          } finally {
+            if (token === micStartToken) {
+              micStarting = false;
+              micStartPromise = null;
+            }
           }
-          return { ok: false, reason: name };
-        }
+        })();
+        return micStartPromise;
       }
 
       // ---------- Bind UI Controls & Keyboard ----------
