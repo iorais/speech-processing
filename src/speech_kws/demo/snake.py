@@ -79,6 +79,21 @@ class SnakeGame:
         self.step_count = 0
         self.reset(seed=seed)
 
+    @property
+    def width(self) -> int:
+        """Return board width in columns."""
+        return self.cols
+
+    @property
+    def height(self) -> int:
+        """Return board height in rows."""
+        return self.rows
+
+    @property
+    def head(self) -> tuple[int, int]:
+        """Return current (x, y) head coordinates."""
+        return self.body[0]
+
     def _initial_body(self) -> list[tuple[int, int]]:
         if self.cols >= 7 and self.rows >= 7:
             return [(6, 6), (5, 6), (4, 6)]
@@ -292,7 +307,7 @@ class CommandGate:
                 reason=reason,
             )
 
-        if prediction.confidence < self.confidence_threshold:
+        if prediction.confidence <= self.confidence_threshold:
             return GateDecision(
                 accepted=False,
                 command=None,

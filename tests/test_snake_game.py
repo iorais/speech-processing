@@ -793,3 +793,42 @@ def test_load_gmm_hmm_from_checkpoint_resolves_run_dir_name(
     assert loaded.predict(np.ones(CLIP_SAMPLES, dtype=np.float32)).command == (
         "go"
     )
+
+
+def test_snake_game_aliases_strict_gate_and_default_energy_predictor() -> None:
+    game = SnakeGame(seed=42)
+    assert game.width == game.cols == 22
+    assert game.height == game.rows == 12
+    assert game.head == game.body[0]
+
+    gate = CommandGate(confidence_threshold=0.65, cooldown_ms=0.0)
+    pred_at_boundary = CommandPrediction(
+        command="up",
+        raw_label="up",
+        confidence=0.65,
+        probs={"up": 0.65},
+        latency_ms=1.0,
+        frontend_features=None,
+        model_name="m",
+        frontend_name="f",
+    )
+    dec_eq = gate.evaluate(pred_at_boundary, timestamp_ms=100.0)
+    assert dec_eq.accepted is False
+    assert dec_eq.reason == "low_confidence"
+
+    pred_above = CommandPrediction(
+        command="up",
+        raw_label="up",
+        confidence=0.6501,
+        probs={"up": 0.6501},
+        latency_ms=1.0,
+        frontend_features=None,
+        model_name="m",
+        frontend_name="f",
+    )
+    assert gate.evaluate(pred_above, timestamp_ms=200.0).accepted is True
+
+    default_dsp = EnergyTemplateKeywordPredictor()
+    out = default_dsp.predict(synthesize_command_waveform("go"))
+    assert 0.0 <= out.confidence <= 1.0
+    assert isinstance(out.probs, dict)

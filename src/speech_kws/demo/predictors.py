@@ -772,22 +772,23 @@ class EnergyTemplateKeywordPredictor:
 
     def __init__(
         self,
-        frontend: AcousticFrontend,
+        frontend: AcousticFrontend | None = None,
         *,
         name: str = "dsp_energy_template",
         temperature: float = 0.04,
         class_names: Sequence[str] = TEMPLATE_WORDS,
     ) -> None:
-        self.frontend = frontend
-        self.name = f"{name} ({frontend.name})"
-        self.frontend_name = frontend.name
+        resolved_fe = frontend if frontend is not None else MockFrontend()
+        self.frontend = resolved_fe
+        self.name = f"{name} ({resolved_fe.name})"
+        self.frontend_name = resolved_fe.name
         self.temperature = float(temperature)
         self.class_names = tuple(class_names)
 
         self._templates: dict[str, np.ndarray] = {}
         for word in self.class_names:
             proto = synthesize_command_waveform(
-                word, sample_rate=frontend.sample_rate
+                word, sample_rate=resolved_fe.sample_rate
             )
             proto_feats = self.frontend.extract(proto)
             self._templates[word] = _extract_feature_descriptor(proto_feats)
