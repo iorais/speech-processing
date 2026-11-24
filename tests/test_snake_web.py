@@ -11,7 +11,12 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
+import torch
+
+from speech_kws.features.mel import extract_log_mel
+from speech_kws.models.frontends import SincNetFrontend
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INDEX_HTML = REPO_ROOT / "docs" / "index.html"
@@ -1340,3 +1345,210 @@ def test_chrome_headless_smoke(tmp_path: Path) -> None:
     assert 'id="snake-di-badge"' in proc.stdout
     assert "FE: log_mel" in proc.stdout
     assert 'data-tid="t1"' in proc.stdout
+
+
+def test_js_dsp_python_parity(parsed_dom: DomSerializer) -> None:
+    """Verify JS LogMel & SincNet front-ends match Python references."""
+    out = run_node_vm(
+        parsed_dom,
+        """
+        const di = window.SpeechSnakeDI;
+        const words = ['up', 'down', 'left', 'right', 'stop', 'go', 'tree'];
+        const clips = {};
+        for (const w of words) {
+          clips[w] = Array.from(di.synthesizeClip(w));
+        }
+        const tone = new Float32Array(16000);
+        for (let i = 0; i < 16000; i++) {
+          tone[i] = 0.5 * Math.sin((2 * Math.PI * 6500 * i) / 16000);
+        }
+        clips.tone_6500 = Array.from(tone);
+
+        const extracted = { log_mel: {}, sincnet: {} };
+        di.registerModel({
+          id: '_parity_probe',
+          name: 'Parity Probe',
+          latencyMs: 0,
+          predict(input, fe) {
+            const feat = fe.extract(input.samples, 16000);
+            extracted[input.feId][input.key] = {
+              frames: feat.frames,
+              bins: feat.bins,
+              data: Array.from(feat.data)
+            };
+            return {
+              command: 'up',
+              rawLabel: 'up',
+              confidence: 0.99,
+              probs: { up: 0.99 },
+              latencyMs: 0,
+              misfired: false,
+              reason: 'accepted'
+            };
+          }
+        });
+
+        di.setGateConfig({ cooldownMs: 0 });
+        di.setModel('_parity_probe');
+        for (const feId of ['log_mel', 'sincnet']) {
+          di.setFrontend(feId);
+          for (const [key, arr] of Object.entries(clips)) {
+            di.dispatchInput({
+              samples: new Float32Array(arr),
+              feId,
+              key,
+              bypassCooldown: true
+            });
+          }
+        }
+        return { clips, extracted };
+        """,
+    )
+
+    sinc_fe = SincNetFrontend(init_mode="mel").eval()
+    with torch.no_grad():
+        for key, wav_list in out["clips"].items():
+            wav = np.asarray(wav_list, dtype=np.float32)
+
+            py_mel = extract_log_mel(wav, 16000)
+            js_mel_obj = out["extracted"]["log_mel"][key]
+            assert (js_mel_obj["frames"], js_mel_obj["bins"]) == (101, 80)
+            js_mel = np.asarray(js_mel_obj["data"], dtype=np.float32).reshape(
+                101, 80
+            )
+            mel_corr = float(np.corrcoef(py_mel.ravel(), js_mel.ravel())[0, 1])
+            mel_diff = float(np.max(np.abs(py_mel - js_mel)))
+            assert mel_corr > 0.99999, (key, mel_corr)
+            assert mel_diff < 1e-2, (key, mel_diff)
+
+            py_sinc = (
+                sinc_fe(torch.from_numpy(wav).unsqueeze(0)).squeeze(0).numpy()
+            )
+            js_sinc_obj = out["extracted"]["sincnet"][key]
+            assert (js_sinc_obj["frames"], js_sinc_obj["bins"]) == (101, 80)
+            js_sinc = np.asarray(js_sinc_obj["data"], dtype=np.float32).reshape(
+                101, 80
+            )
+            sinc_corr = float(
+                np.corrcoef(py_sinc.ravel(), js_sinc.ravel())[0, 1]
+            )
+            assert sinc_corr > 0.9999, (key, sinc_corr)
+
+
+def test_ui_polish_edge_cases(parsed_dom: DomSerializer) -> None:
+    """Verify tab-leave pending cancel, summary Space, error gate, FE cache."""
+    out = run_node_vm(
+        parsed_dom,
+        """
+        const di = window.SpeechSnakeDI;
+        di.setGateConfig({ cooldownMs: 0 });
+        document.getElementById('tab-demo').click();
+
+        // 1a. Pending whisper_tiny timeout cancelled when leaving Demo paused
+        di.resetGame();
+        di.setModel('whisper_tiny');
+        di.dispatchInput({ command: 'up', confidence: 0.95 });
+        document.getElementById('tab-overview').click();
+        advanceTime(300);
+        const afterLeaveWhilePaused = di.getGameState();
+
+        // 1b. Pending whisper_tiny timeout cancelled on manual pause toggle
+        document.getElementById('tab-demo').click();
+        di.resetGame();
+        di.dispatchInput({ command: 'go', confidence: 0.95 });
+        advanceTime(300); // running = true
+        di.dispatchInput({ command: 'down', confidence: 0.95 }); // queued 260ms
+        document.getElementById('snake-toggle').click(); // pause manually
+        advanceTime(300);
+        const afterManualPause = di.getGameState();
+
+        // 2. Space focused on <summary> is ignored (lets <details> toggle)
+        di.resetGame();
+        const summaryEl = document.getElementById('panel-demo')
+          .querySelector('summary');
+        summaryEl.focus();
+        const spaceOnSummaryPrevented = dispatchKey({
+          key: ' ',
+          code: 'Space'
+        });
+        const afterSpaceOnSummary = di.getGameState();
+        document.activeElement = null;
+
+        // 3. Throwing model preserves reason === 'error'
+        di.registerModel({
+          id: 'throwing_model',
+          name: 'Throwing Model',
+          latencyMs: 0,
+          predict() {
+            throw new Error('boom');
+          }
+        });
+        di.setModel('throwing_model');
+        const errRes = di.dispatchInput({ command: 'up', confidence: 0.99 });
+
+        // 4. Re-registering frontend under identical id/nBins/name clears cache
+        di.setModel('dsp_template');
+        const makeCustomFe = (gainIdx) => ({
+          id: 're_reg_fe',
+          name: 'ReReg FE',
+          nBins: 80,
+          extract(samples) {
+            const out = new Float32Array(101 * 80).fill(-10);
+            const rms = samples.reduce((a, x) => a + x * x, 0) / samples.length;
+            if (rms > 1e-6) {
+              for (let t = 0; t < 101; t++) {
+                out[t * 80 + gainIdx] = 5.0;
+              }
+            }
+            return {
+              frames: 101,
+              bins: 80,
+              data: out,
+              summary: { rms: Math.sqrt(rms), zcr: 0.1, highBandRatio: 0.5 }
+            };
+          }
+        });
+        di.registerFrontend(makeCustomFe(5));
+        di.setFrontend('re_reg_fe');
+        const firstRun = di.dispatchInput({
+          samples: di.synthesizeClip('up'),
+          sampleRate: 16000
+        });
+        // Re-register with identical id/nBins/name but distinct extraction
+        let callsV2 = 0;
+        const feV2 = makeCustomFe(40);
+        const origExtract = feV2.extract;
+        feV2.extract = (samples) => {
+          callsV2++;
+          return origExtract(samples);
+        };
+        di.registerFrontend(feV2);
+        const secondRun = di.dispatchInput({
+          samples: di.synthesizeClip('up'),
+          sampleRate: 16000
+        });
+
+        return {
+          afterLeaveWhilePaused,
+          afterManualPause,
+          hasSummary: Boolean(summaryEl),
+          spaceOnSummaryPrevented,
+          afterSpaceOnSummary,
+          errRes,
+          firstReason: firstRun.reason,
+          secondReason: secondRun.reason,
+          callsV2
+        };
+        """,
+    )
+
+    assert out["afterLeaveWhilePaused"]["running"] is False
+    assert out["afterLeaveWhilePaused"]["nextDir"] == {"x": 1, "y": 0}
+    assert out["afterManualPause"]["running"] is False
+    assert out["afterManualPause"]["nextDir"] == {"x": 1, "y": 0}
+    assert out["hasSummary"] is True
+    assert out["spaceOnSummaryPrevented"] is False
+    assert out["afterSpaceOnSummary"]["running"] is False
+    assert out["errRes"]["reason"] == "error"
+    assert out["errRes"]["command"] is None
+    assert out["callsV2"] >= 8  # 7 template builds + 1 inference call
