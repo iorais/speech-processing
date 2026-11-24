@@ -12,25 +12,46 @@ import torchaudio
 from speech_kws.models.frontends import SincNetFrontend
 
 
+def _build_sinusoidal_pe(
+    max_len: int,
+    d_model: int,
+    device: torch.device | None = None,
+) -> torch.Tensor:
+    pe = torch.zeros(max_len, d_model, dtype=torch.float32, device=device)
+    position = torch.arange(
+        0, max_len, dtype=torch.float32, device=device
+    ).unsqueeze(1)
+    div_term = torch.exp(
+        torch.arange(0, d_model, 2, dtype=torch.float32, device=device)
+        * (-math.log(10000.0) / d_model)
+    )
+    pe[:, 0::2] = torch.sin(position * div_term)
+    if d_model > 1:
+        pe[:, 1::2] = torch.cos(position * div_term[: d_model // 2])
+    return pe.unsqueeze(0)
+
+
 class SinusoidalPositionalEncoding(nn.Module):
     """Fixed sinusoidal positional encoding for (B, T, D) acoustic frames."""
 
     def __init__(self, d_model: int = 80, max_len: int = 512) -> None:
         super().__init__()
-        pe = torch.zeros(max_len, d_model, dtype=torch.float32)
-        position = torch.arange(0, max_len, dtype=torch.float32).unsqueeze(1)
-        div_term = torch.exp(
-            torch.arange(0, d_model, 2, dtype=torch.float32)
-            * (-math.log(10000.0) / d_model)
-        )
-        pe[:, 0::2] = torch.sin(position * div_term)
-        pe[:, 1::2] = torch.cos(position * div_term)
-        self.register_buffer("pe", pe.unsqueeze(0), persistent=False)
+        if d_model < 1:
+            raise ValueError(f"d_model must be >= 1, got {d_model}.")
+        if max_len < 1:
+            raise ValueError(f"max_len must be >= 1, got {max_len}.")
+        self.d_model = int(d_model)
+        pe = _build_sinusoidal_pe(int(max_len), self.d_model)
+        self.register_buffer("pe", pe, persistent=False)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Add fixed sinusoidal positional encodings to input frames."""
         seq_len = x.size(1)
-        return x + self.pe[:, :seq_len, :].to(dtype=x.dtype)
+        if seq_len > self.pe.size(1):
+            self.pe = _build_sinusoidal_pe(
+                seq_len, self.d_model, device=self.pe.device
+            )
+        return x + self.pe[:, :seq_len, :].to(device=x.device, dtype=x.dtype)
 
 
 class ConformerKWS(nn.Module):
@@ -86,6 +107,8 @@ class ConformerKWS(nn.Module):
 
         x = self.input_norm(feats)
         x = self.pos_enc(x)
+        if x.size(0) == 0:
+            return x, torch.empty((0,), dtype=torch.long, device=x.device)
         lengths = torch.full(
             (x.size(0),),
             x.size(1),

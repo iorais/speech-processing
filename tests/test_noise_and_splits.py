@@ -13,6 +13,7 @@ from speech_kws.data import (
     CLASSES_35,
     CLIP_SAMPLES,
     SAMPLE_RATE,
+    Balanced12ClassSampler,
     assert_speaker_disjoint,
     extract_noise_slice,
     mix_at_snr,
@@ -95,3 +96,10 @@ def test_real_manifests_speaker_and_noise_disjoint() -> None:
     test_n = audit["split_clips"]["test"]
     for dom in sched_df["domain"].unique():
         assert len(sched_df[sched_df["domain"] == dom]) == test_n
+
+
+def test_balanced_12class_sampler_validates_unknown_frac() -> None:
+    labels = np.array([0, 10], dtype=np.int64)
+    for bad_frac in (-0.1, 1.0, 1.5):
+        with pytest.raises(ValueError, match="unknown_frac"):
+            Balanced12ClassSampler(labels, unknown_frac=bad_frac)

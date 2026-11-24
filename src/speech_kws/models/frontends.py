@@ -53,11 +53,26 @@ class LogMelFrontend(nn.Module):
 
     def forward(self, waveforms: torch.Tensor) -> torch.Tensor:
         """Convert (B, L) raw waveforms into (B, T, n_mels) Log-Mel features."""
+        n_samples = int(waveforms.size(1))
+        if n_samples == 0:
+            raise ValueError("Input waveforms must have non-zero time length.")
+        expected_frames = (n_samples // self.melspec.hop_length) + 1
+        if waveforms.size(0) == 0:
+            return waveforms.new_empty(
+                (0, expected_frames, self.n_mels), dtype=torch.float32
+            )
+
         # Execute STFT in float32 for numerical stability under mixed precision
         with torch.amp.autocast(
             device_type=waveforms.device.type, enabled=False
         ):
-            mel = self.melspec(waveforms.float())
+            wav_f32 = waveforms.float()
+            min_reflect_len = (self.melspec.n_fft // 2) + 1
+            if n_samples < min_reflect_len:
+                wav_f32 = F.pad(wav_f32, (0, min_reflect_len - n_samples))
+                mel = self.melspec(wav_f32)[..., :expected_frames]
+            else:
+                mel = self.melspec(wav_f32)
             log_mel = torch.log(mel.clamp_min(0.0) + self.eps)
         return log_mel.transpose(1, 2).contiguous()
 
@@ -99,6 +114,11 @@ class SincNetFrontend(nn.Module):
         self.f_min = float(f_min)
         self.f_max = float(f_max)
         self.min_bw = float(min_bw)
+        if self.f_max - self.f_min <= self.min_bw:
+            raise ValueError(
+                f"SincNet requires f_max - f_min > min_bw, got "
+                f"f_min={self.f_min}, f_max={self.f_max}, min_bw={self.min_bw}."
+            )
         self.pool_kernel = pool_kernel
         self.hop_length = hop_length
         self.init_mode = init_mode

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 import torch
 
 from speech_kws.data import CLIP_SAMPLES, SAMPLE_RATE
@@ -63,3 +64,16 @@ def test_silent_waveform_edge_case_is_finite() -> None:
     ):
         assert arr.shape[0] == 101
         assert np.all(np.isfinite(arr))
+
+
+def test_extract_mfcc_39_empty_and_short_waveforms() -> None:
+    with pytest.raises(ValueError, match="non-empty"):
+        extract_mfcc_39(np.zeros(0, dtype=np.float32))
+
+    rng = np.random.default_rng(7)
+    for length, expected_frames in ((1, 1), (160, 2), (320, 3)):
+        wav = rng.normal(0.0, 0.2, size=length).astype(np.float32)
+        feats = extract_mfcc_39(wav, cmvn=True)
+        assert feats.shape == (expected_frames, 39)
+        assert feats.dtype == np.float32
+        assert np.all(np.isfinite(feats))

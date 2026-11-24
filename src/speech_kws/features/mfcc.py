@@ -22,6 +22,8 @@ def extract_mfcc_39(
 ) -> np.ndarray:
     """Compute 39-dim MFCC (static + delta + delta-delta), shape (101, 39)."""
     wav = np.asarray(waveform, dtype=np.float32)
+    if wav.size == 0:
+        raise ValueError("Input waveform must be non-empty.")
     mfcc_static = librosa.feature.mfcc(
         y=wav,
         sr=sample_rate,
@@ -35,16 +37,23 @@ def extract_mfcc_39(
         fmin=f_min,
         fmax=f_max,
     )
-    # Guard delta width for short sequences (width=9 matches 101 frames)
-    width = min(
-        9,
-        mfcc_static.shape[1]
-        if mfcc_static.shape[1] % 2 == 1
-        else mfcc_static.shape[1] - 1,
-    )
-    width = max(3, width)
-    delta1 = librosa.feature.delta(mfcc_static, width=width, order=1)
-    delta2 = librosa.feature.delta(mfcc_static, width=width, order=2)
+    n_frames = mfcc_static.shape[1]
+    if n_frames < 3:
+        delta1 = librosa.feature.delta(
+            mfcc_static, width=3, order=1, mode="nearest"
+        )
+        delta2 = librosa.feature.delta(
+            mfcc_static, width=3, order=2, mode="nearest"
+        )
+    else:
+        # Guard delta width for short sequences (width=9 matches 101 frames)
+        width = min(
+            9,
+            n_frames if n_frames % 2 == 1 else n_frames - 1,
+        )
+        width = max(3, width)
+        delta1 = librosa.feature.delta(mfcc_static, width=width, order=1)
+        delta2 = librosa.feature.delta(mfcc_static, width=width, order=2)
 
     feats = np.vstack([mfcc_static, delta1, delta2]).T.astype(np.float32)
     if cmvn:

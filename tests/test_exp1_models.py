@@ -775,3 +775,66 @@ def test_eval_snr_gmm_hmm_and_conformer_smoke(tmp_path: Path) -> None:
     assert conf_res["latency_b256"]["batch_size"] == 256
     assert conf_res["memory"]["self_max_rss_mib"] > 0.0
     assert len(conf_res["conditions"]) == 2
+
+
+def test_gmm_hmm_short_audio_and_training_validation_guards(
+    tmp_path: Path,
+) -> None:
+    rng = np.random.default_rng(7)
+    word_wavs = {
+        w: rng.normal(0.0, 0.05, size=(1, CLIP_SAMPLES)).astype(np.float32)
+        for w in CLASSES_35
+    }
+
+    with pytest.raises(ValueError, match="silence_waveforms"):
+        GMMHMMCWS(
+            protocol="12class",
+            word_states=2,
+            silence_states=2,
+            n_mix=1,
+            n_iter=1,
+            num_workers=1,
+        ).fit(word_wavs, silence_waveforms=None)
+
+    fitted = GMMHMMCWS(
+        protocol="35class",
+        word_states=2,
+        silence_states=2,
+        n_mix=1,
+        n_iter=1,
+        num_workers=1,
+    ).fit(word_wavs)
+    for short_len in (1, 160):
+        short_logits = fitted.predict_logits(
+            rng.normal(0.0, 0.05, size=(1, short_len)).astype(np.float32)
+        )
+        assert short_logits.shape == (1, 35)
+        assert np.all(np.isfinite(short_logits))
+
+    train_gmm_hmm = _load_script_module("train_gmm_hmm")
+    with pytest.raises(ValueError, match="silence-clips"):
+        train_gmm_hmm.main(
+            [
+                "--config",
+                str(REPO_ROOT / "configs" / "gmm_hmm.yaml"),
+                "--protocol",
+                "12class",
+                "--silence-clips",
+                "0",
+                "--run-dir",
+                str(tmp_path / "bad_gmm"),
+            ]
+        )
+
+    train_conformer = _load_script_module("train_conformer")
+    with pytest.raises(ValueError, match="epochs"):
+        train_conformer.main(
+            [
+                "--config",
+                str(REPO_ROOT / "configs" / "mel_conformer.yaml"),
+                "--override",
+                "training.epochs=0",
+                "--run-dir",
+                str(tmp_path / "bad_conf"),
+            ]
+        )

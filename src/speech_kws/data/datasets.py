@@ -154,6 +154,11 @@ class Balanced12ClassSampler(Sampler[int]):
             )
 
         # Target ~8:1 core:unknown within non-silence clips (via silence_prob).
+        unknown_frac = float(unknown_frac)
+        if not (0.0 <= unknown_frac < 1.0):
+            raise ValueError(
+                f"unknown_frac must be in [0.0, 1.0), got {unknown_frac}."
+            )
         self.unknown_frac = unknown_frac
         self.epoch_size = (
             epoch_size

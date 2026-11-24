@@ -407,6 +407,9 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     """Run Conformer training, validation, and checkpoint/resource logging."""
     args = parse_args(argv)
     cfg = load_config(args.config, overrides=args.override)
+    epochs = int(cfg["training"]["epochs"])
+    if epochs < 1:
+        raise ValueError(f"training.epochs must be >= 1, got {epochs}.")
     seed = int(cfg["experiment"]["seed"])
     seed_everything(seed)
 

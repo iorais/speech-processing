@@ -12,6 +12,7 @@ from speech_kws.models import (
     ConformerKWS,
     LogMelFrontend,
     SincNetFrontend,
+    SinusoidalPositionalEncoding,
 )
 
 
@@ -111,3 +112,50 @@ def test_mps_forward_backward_smoke() -> None:
     loss.backward()
     assert tuple(logits.shape) == (2, 35)
     assert torch.isfinite(loss).item()
+
+
+def test_frontend_parity_on_empty_batch_and_short_waveforms() -> None:
+    log_mel = LogMelFrontend()
+    sinc = SincNetFrontend(init_mode="mel")
+
+    empty_batch = torch.zeros(0, CLIP_SAMPLES)
+    out_mel_empty = log_mel(empty_batch)
+    out_sinc_empty = sinc(empty_batch)
+    assert tuple(out_mel_empty.shape) == (0, 101, 80)
+    assert tuple(out_sinc_empty.shape) == (0, 101, 80)
+
+    with pytest.raises(ValueError, match="non-zero"):
+        log_mel(torch.zeros(2, 0))
+
+    for length, expected_t in ((1, 1), (160, 2), (256, 2)):
+        wav = torch.randn(2, length)
+        mel_out = log_mel(wav)
+        sinc_out = sinc(wav)
+        assert tuple(mel_out.shape) == (2, expected_t, 80)
+        assert tuple(sinc_out.shape) == (2, expected_t, 80)
+        assert torch.isfinite(mel_out).all()
+        assert torch.isfinite(sinc_out).all()
+
+    with pytest.raises(ValueError, match="f_max - f_min > min_bw"):
+        SincNetFrontend(f_min=5000.0, f_max=5020.0, min_bw=50.0)
+
+
+def test_positional_encoding_and_conformer_edge_shapes() -> None:
+    pos_odd = SinusoidalPositionalEncoding(d_model=39, max_len=16)
+    x_odd = torch.zeros(2, 10, 39)
+    out_odd = pos_odd(x_odd)
+    assert tuple(out_odd.shape) == (2, 10, 39)
+    assert torch.isfinite(out_odd).all()
+
+    x_long = torch.zeros(1, 626, 39)
+    out_long = pos_odd(x_long)
+    assert tuple(out_long.shape) == (1, 626, 39)
+    assert torch.isfinite(out_long).all()
+
+    model = ConformerKWS(frontend=SincNetFrontend(), num_classes=35)
+    model.eval()
+    with torch.no_grad():
+        assert tuple(model(torch.zeros(0, CLIP_SAMPLES)).shape) == (0, 35)
+        long_logits = model(torch.zeros(1, 100_000))
+    assert tuple(long_logits.shape) == (1, 35)
+    assert torch.isfinite(long_logits).all()

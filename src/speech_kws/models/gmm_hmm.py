@@ -499,6 +499,12 @@ class GMMHMMCWS:
         for word in CLASSES_35:
             if len(word_waveforms[word]) == 0:
                 raise ValueError(f"Word class {word!r} has 0 training clips.")
+        if self.protocol == "12class" and (
+            silence_waveforms is None or len(silence_waveforms) == 0
+        ):
+            raise ValueError(
+                "12class protocol requires non-empty silence_waveforms."
+            )
 
         self.close()
         self.word_hmms_.clear()

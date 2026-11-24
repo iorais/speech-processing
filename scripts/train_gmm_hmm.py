@@ -168,6 +168,12 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     """Run GMM-HMM training, validation evaluation, and resource logging."""
     args = parse_args(argv)
     cfg = load_config(args.config, overrides=args.override)
+    resolved_protocol = args.protocol or str(cfg["training"]["protocol"])
+    if resolved_protocol == "12class" and int(args.silence_clips) <= 0:
+        raise ValueError(
+            "12class protocol requires --silence-clips > 0, "
+            f"got {args.silence_clips}."
+        )
     seed = int(cfg["experiment"]["seed"])
     seed_everything(seed)
 
