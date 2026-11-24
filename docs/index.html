@@ -4187,11 +4187,60 @@
           if (!fe || !model) {
             return { command: null, rawLabel: null, confidence: 0, probs: makeEmptyProbs(), latencyMs: 0, misfired: false, reason: 'error', queuedLatencyMs: 0 };
           }
+          const hasSamples = Boolean(normPayload.samples && normPayload.samples.length > 0);
+          const isKeyboardCmd = normPayload.source === 'keyboard' && typeof normPayload.command === 'string' && !hasSamples;
           let rawRes;
-          try {
-            rawRes = model.predict(normPayload, fe);
-          } catch (err) {
-            rawRes = { command: null, rawLabel: null, confidence: 0, probs: makeEmptyProbs(), latencyMs: 0, misfired: false, reason: 'error', error: String(err && err.message ? err.message : err) };
+          if (isKeyboardCmd) {
+            const cmd = String(normPayload.command).toLowerCase().trim();
+            const isValidCmd = SNAKE_COMMANDS.includes(cmd);
+            rawRes = {
+              command: isValidCmd ? cmd : null,
+              rawLabel: cmd || null,
+              confidence: 1.0,
+              probs: makeDirectCommandProbs(cmd, 1.0),
+              latencyMs: 0,
+              misfired: false,
+              reason: isValidCmd ? 'accepted' : 'non_command'
+            };
+          } else {
+            try {
+              rawRes = model.predict(normPayload, fe);
+            } catch (err) {
+              rawRes = { command: null, rawLabel: null, confidence: 0, probs: makeEmptyProbs(), latencyMs: 0, misfired: false, reason: 'error', error: String(err && err.message ? err.message : err) };
+            }
+            if (
+              hasSamples &&
+              !normPayload.skipVad &&
+              gateConfig.vadRmsThreshold > 0 &&
+              rawRes &&
+              rawRes.reason !== 'error' &&
+              rawRes.reason !== 'silence'
+            ) {
+              let vadRms = (rawRes.features && rawRes.features.summary && Number.isFinite(rawRes.features.summary.rms))
+                ? rawRes.features.summary.rms
+                : null;
+              if (vadRms === null) {
+                try {
+                  const sr = Number.isFinite(normPayload.sampleRate) ? normPayload.sampleRate : SNAKE_SAMPLE_RATE;
+                  const feOut = fe.extract(normPayload.samples, sr);
+                  if (feOut && feOut.summary && Number.isFinite(feOut.summary.rms)) {
+                    vadRms = feOut.summary.rms;
+                  }
+                } catch (_) {}
+              }
+              if (vadRms === null) {
+                vadRms = computeWaveformStats(normPayload.samples).rms;
+              }
+              if (!Number.isFinite(vadRms) || vadRms < gateConfig.vadRmsThreshold) {
+                rawRes = Object.assign({}, rawRes, {
+                  command: null,
+                  rawLabel: 'silence',
+                  confidence: 0,
+                  probs: makeEmptyProbs(),
+                  reason: 'silence'
+                });
+              }
+            }
           }
           const gated = applyCommandGate(rawRes, normPayload);
           lastPrediction = gated;
@@ -4199,7 +4248,7 @@
             lastFeatures = gated.features;
             drawSnakeHeatmap();
           }
-          renderPredictionTelemetry(gated, model.name || model.id);
+          renderPredictionTelemetry(gated, isKeyboardCmd ? 'Keyboard' : (model.name || model.id));
 
           const queuedLatencyMs = Math.max(0, Number(gated.latencyMs) || 0);
           if (gated.reason === 'accepted' && gated.command) {

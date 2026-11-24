@@ -1552,3 +1552,79 @@ def test_ui_polish_edge_cases(parsed_dom: DomSerializer) -> None:
     assert out["errRes"]["reason"] == "error"
     assert out["errRes"]["command"] is None
     assert out["callsV2"] >= 8  # 7 template builds + 1 inference call
+
+
+def test_keyboard_bypass_and_custom_model_vad_enforcement(
+    parsed_dom: DomSerializer,
+) -> None:
+    """Verify keyboard bypasses predict() and custom models enforce VAD."""
+    out = run_node_vm(
+        parsed_dom,
+        """
+        const di = window.SpeechSnakeDI;
+        di.resetGame();
+        di.setGateConfig({ cooldownMs: 0, vadRmsThreshold: 0.012 });
+        let modelCalls = 0;
+
+        di.registerFrontend({
+          id: 'vad_check_fe',
+          name: 'VAD Check FE',
+          nBins: 4,
+          extract(samples) {
+            let s2 = 0;
+            for (let i = 0; i < samples.length; i++) {
+              s2 += samples[i] * samples[i];
+            }
+            const rms = samples.length ? Math.sqrt(s2 / samples.length) : 0;
+            return {
+              frames: 2,
+              bins: 4,
+              data: new Float32Array(8),
+              summary: { rms, zcr: 0, highBandRatio: 0 }
+            };
+          }
+        });
+        di.registerModel({
+          id: 'fixed_right_model',
+          name: 'Fixed Right Model',
+          defaultFrontendId: 'vad_check_fe',
+          latencyMs: 0,
+          predict() {
+            modelCalls += 1;
+            return {
+              command: 'right',
+              rawLabel: 'right',
+              confidence: 0.99,
+              probs: { right: 0.99 },
+              latencyMs: 0,
+              misfired: false,
+              reason: 'accepted'
+            };
+          }
+        });
+        di.setModel('fixed_right_model');
+
+        // Keyboard input must bypass custom model.predict() and report Keyboard
+        const kbUp = di.dispatchInput({
+          command: 'up', source: 'keyboard', bypassCooldown: true
+        });
+        const logText = document.getElementById('snake-cmd-log').textContent;
+        const callsAfterKb = modelCalls;
+
+        // Silent audio to custom model without features must be gated by VAD
+        const silRes = di.dispatchInput({
+          samples: new Float32Array(1600), sampleRate: 16000
+        });
+        const snapAfterSil = di.getGameState();
+
+        return { kbUp, logText, callsAfterKb, silRes, snapAfterSil };
+        """,
+    )
+    assert out["callsAfterKb"] == 0
+    assert out["kbUp"]["command"] == "up"
+    assert out["kbUp"]["reason"] == "accepted"
+    assert "via Keyboard" in out["logText"]
+    assert out["silRes"]["reason"] == "silence"
+    assert out["silRes"]["command"] is None
+    assert out["snapAfterSil"]["running"] is True
+    assert out["snapAfterSil"]["nextDir"] == {"x": 0, "y": -1}
