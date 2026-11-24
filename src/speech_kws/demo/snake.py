@@ -17,7 +17,6 @@ from speech_kws.demo.interfaces import (
     CommandPredictor,
     _to_float_mono,
     compute_rms,
-    normalize_waveform,
 )
 
 DIRECTION_VECTORS: dict[str, tuple[int, int]] = {
@@ -416,9 +415,8 @@ class VoiceSnakeController:
                     reason="silence",
                 )
             else:
-                wav = normalize_waveform(audio_or_cmd, sample_rate=sample_rate)
                 prediction = self.predictor.predict(
-                    wav, sample_rate=SAMPLE_RATE
+                    audio_or_cmd, sample_rate=sample_rate
                 )
                 decision = self.gate.evaluate(
                     prediction, timestamp_ms=now_ms, waveform=audio_or_cmd

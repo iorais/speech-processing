@@ -106,6 +106,7 @@ def _to_float_mono(
         )
     if arr_f.size == 0:
         return np.zeros(0, dtype=dtype)
+    arr_f = np.nan_to_num(arr_f, nan=0.0, posinf=0.0, neginf=0.0)
     if arr_f.ndim == 2:
         if arr_f.shape[0] == 1 or arr_f.shape[1] == 1:
             arr_f = arr_f.reshape(-1)
@@ -114,7 +115,7 @@ def _to_float_mono(
         else:
             arr_f = arr_f.mean(axis=1, dtype=dtype)
 
-    return np.nan_to_num(arr_f, nan=0.0, posinf=0.0, neginf=0.0)
+    return np.nan_to_num(arr_f, nan=0.0, posinf=0.0, neginf=0.0, copy=False)
 
 
 def _to_float32_mono(waveform: Any) -> np.ndarray:

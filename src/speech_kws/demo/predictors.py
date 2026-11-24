@@ -432,7 +432,22 @@ class ConformerKWSPredictor:
             )
 
         t0 = time.perf_counter()
-        wav = normalize_waveform(audio_or_cmd, sample_rate=sample_rate)
+        frontend_sr = (
+            getattr(self.model.frontend, "sample_rate", None)
+            or getattr(
+                getattr(self.model.frontend, "melspec", None),
+                "sample_rate",
+                SAMPLE_RATE,
+            )
+            or SAMPLE_RATE
+        )
+        target_sr = int(frontend_sr)
+        wav = normalize_waveform(
+            audio_or_cmd,
+            target_len=_target_len_for_rate(target_sr),
+            sample_rate=sample_rate,
+            target_sample_rate=target_sr,
+        )
         tensor = torch.from_numpy(wav).unsqueeze(0).to(self.device)
         with torch.inference_mode():
             feats = self.model.frontend(tensor)
@@ -508,9 +523,9 @@ class KWSAdapterPredictor:
                 wav
                 if self.frontend.sample_rate == SAMPLE_RATE
                 else normalize_waveform(
-                    wav,
+                    audio_or_cmd,
                     target_len=_target_len_for_rate(self.frontend.sample_rate),
-                    sample_rate=SAMPLE_RATE,
+                    sample_rate=sample_rate,
                     target_sample_rate=self.frontend.sample_rate,
                 )
             )
@@ -1124,12 +1139,17 @@ def load_gmm_hmm_from_checkpoint(
     class_names: Sequence[str] = (
         CLASSES_12 if protocol == "12class" else CLASSES_35
     )
+    run_dir = (
+        ckpt_p.parent.parent
+        if ckpt_p.parent.name == "checkpoints"
+        else ckpt_p.parent
+    )
     fe = frontend or CallableFrontendAdapter(extract_mfcc_39, "MFCC-39")
     return KWSAdapterPredictor(
         adapter=adapter,
         class_names=class_names,
         frontend=fe,
-        name=f"GMM-HMM ({ckpt_p.parent.name})",
+        name=f"GMM-HMM ({run_dir.name})",
     )
 
 
