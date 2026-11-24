@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pickle
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -35,6 +37,7 @@ from speech_kws.demo import (
     discover_checkpoints,
     encode_wav_bytes,
     load_conformer_from_checkpoint,
+    load_gmm_hmm_from_checkpoint,
     normalize_waveform,
     resolve_data_root,
     resolve_runs_root,
@@ -706,3 +709,87 @@ def test_load_conformer_from_checkpoint_direct_run_dir_layout(
     loaded = load_conformer_from_checkpoint(ckpt_path)
     assert loaded.name == "Conformer (direct_sincnet_run)"
     assert loaded.frontend_name.startswith("SincNet")
+
+
+class _HighBandClassifier:
+    """Classifier distinguishing >8 kHz energy from low-band energy."""
+
+    name = "high_band_clf"
+    class_names = SNAKE_COMMANDS
+
+    def predict_logits_from_features(self, features: np.ndarray) -> np.ndarray:
+        logits = np.full(len(SNAKE_COMMANDS), -5.0, dtype=np.float32)
+        hi = float(np.mean(features[:, 50:]))
+        lo = float(np.mean(features[:, :20]))
+        logits[0 if hi > lo + 2.0 else 1] = 5.0
+        return logits
+
+
+def test_controller_process_input_preserves_44k_bandwidth() -> None:
+    pred = ComposedFrontendModelPredictor(
+        MockFrontend(sample_rate=44100), _HighBandClassifier()
+    )
+    t = np.arange(44100, dtype=np.float32) / 44100.0
+    tone_14k = 0.5 * np.sin(2.0 * np.pi * 14000.0 * t)
+
+    direct = pred.predict(tone_14k, sample_rate=44100)
+    ctrl_res = VoiceSnakeController(pred).process_input(
+        tone_14k, sample_rate=44100, timestamp_ms=1000.0
+    )
+    assert direct.command == "up"
+    assert ctrl_res["prediction"].command == "up"
+    assert ctrl_res["gate"].accepted is True
+    assert ctrl_res["gate"].command == "up"
+
+
+def test_kws_adapter_predictor_preserves_44k_frontend_features() -> None:
+    fe = MockFrontend(sample_rate=44100)
+    t = np.arange(44100, dtype=np.float32) / 44100.0
+    tone_12k = 0.5 * np.sin(2.0 * np.pi * 12000.0 * t)
+
+    pred = KWSAdapterPredictor(_Dummy35Adapter("up"), frontend=fe).predict(
+        tone_12k, sample_rate=44100
+    )
+    assert pred.frontend_features is not None
+    assert np.allclose(pred.frontend_features, fe.extract(tone_12k), atol=1e-4)
+
+
+def test_conformer_predictor_supports_44k_frontend() -> None:
+    conf_44k = ConformerKWSPredictor(
+        ConformerKWS(LogMelFrontend(sample_rate=44100, n_fft=2048))
+    )
+    wav_44k = synthesize_command_waveform("up", sample_rate=44100)
+    out = conf_44k.predict(wav_44k, sample_rate=44100)
+    assert out.frontend_features is not None
+    assert out.frontend_features.shape == (276, 80)
+
+
+def test_normalize_waveform_stereo_nonfinite_zero_warnings() -> None:
+    stereo_inf = np.array(
+        [[np.inf, 0.1, np.nan, -np.inf], [-np.inf, 0.2, 0.3, np.inf]],
+        dtype=np.float32,
+    )
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", RuntimeWarning)
+        out = normalize_waveform(stereo_inf, target_len=4)
+    assert len(caught) == 0
+    assert np.allclose(
+        out, np.array([0.0, 0.15, 0.15, 0.0], dtype=np.float32), atol=1e-6
+    )
+
+
+def test_load_gmm_hmm_from_checkpoint_resolves_run_dir_name(
+    tmp_path: Path,
+) -> None:
+    run_dir = tmp_path / "runs" / "gmm_hmm_demo_run"
+    ckpt_dir = run_dir / "checkpoints"
+    ckpt_dir.mkdir(parents=True)
+    ckpt_path = ckpt_dir / "model.pkl"
+    with ckpt_path.open("wb") as fh:
+        pickle.dump(_Dummy35Adapter("go"), fh)
+
+    loaded = load_gmm_hmm_from_checkpoint(ckpt_path)
+    assert loaded.name == "GMM-HMM (gmm_hmm_demo_run)"
+    assert loaded.predict(np.ones(CLIP_SAMPLES, dtype=np.float32)).command == (
+        "go"
+    )
