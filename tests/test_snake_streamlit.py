@@ -425,3 +425,35 @@ def test_snake_app_corrupt_checkpoint_fallback_and_nan_heatmap(
     at = _find_button(at, "run_clip_btn").click().run()
     assert not at.exception
     assert len(at.dataframe) >= 1
+
+
+def test_snake_app_clip_replay_always_exposes_wav_uploader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    monkeypatch.setenv("SPEECH_KWS_DATA_ROOT", str(empty_dir))
+    monkeypatch.setenv("SPEECH_KWS_RUNS_DIR", str(empty_dir))
+
+    at = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    at = at.slider(key="cooldown_ms").set_value(0).run()
+    at = at.radio(key="input_mode").set_value("Audio Clip Replay").run()
+    assert not at.exception
+    assert len(at.file_uploader) == 1
+
+    # Uploading a WAV works even without switching clip_source to "Upload WAV"
+    wav_left = encode_wav_bytes(synthesize_command_waveform("left"))
+    at = (
+        at.file_uploader(key="wav_upload")
+        .upload("left.wav", wav_left, "audio/wav")
+        .run()
+    )
+    at = _find_button(at, "run_clip_btn").click().run()
+    assert not at.exception
+    assert at.dataframe[-1].value.iloc[0]["command"] == "left"
+
+    # Switching clip_word resets preference back to synthesized clip
+    at = _find_selectbox(at, "clip_word").select("tree").run()
+    at = _find_button(at, "run_clip_btn").click().run()
+    assert not at.exception
+    assert at.dataframe[-1].value.iloc[0]["raw_label"] == "tree"

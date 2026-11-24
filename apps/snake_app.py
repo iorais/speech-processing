@@ -508,6 +508,8 @@ def render_snake_app(
 
         c1, c2, c3 = st.columns(3)
         selected_wav: np.ndarray | None = None
+        word = list(TEMPLATE_WORDS)[0]
+        utt = ""
         if clip_source == "GSC v2 Test Clips" and gsc_clips:
             word = c1.selectbox(
                 "Command Word", list(gsc_clips.keys()), key="clip_word"
@@ -515,28 +517,64 @@ def render_snake_app(
             utt = c2.selectbox(
                 "GSC v2 Utterance", gsc_clips[word], key="clip_utterance"
             )
+            source_sig: tuple[str, str | None, str | None] = (
+                "gsc",
+                word,
+                utt,
+            )
+        elif clip_source == "Built-in Synthesized Clips":
+            word = c1.selectbox(
+                "Command Word", list(TEMPLATE_WORDS), key="clip_word"
+            )
+            source_sig = ("synth", word, None)
+        else:
+            source_sig = ("upload", None, None)
+
+        uploaded = c1.file_uploader(
+            "Upload WAV file (16 kHz mono preferred)",
+            type=["wav"],
+            key="wav_upload",
+        )
+        prev_source_sig = st.session_state.get("last_clip_source_sig")
+        source_changed = (
+            prev_source_sig is not None and prev_source_sig != source_sig
+        )
+        st.session_state["last_clip_source_sig"] = source_sig
+
+        if uploaded is not None:
+            upload_digest = (
+                uploaded.name,
+                hashlib.sha256(uploaded.getvalue()).hexdigest(),
+            )
+            is_new_upload = (
+                st.session_state.get("last_wav_upload_digest") != upload_digest
+            )
+            if is_new_upload:
+                st.session_state["last_wav_upload_digest"] = upload_digest
+                st.session_state["prefer_uploaded_wav"] = True
+            elif source_changed:
+                st.session_state["prefer_uploaded_wav"] = False
+        else:
+            st.session_state.pop("last_wav_upload_digest", None)
+            st.session_state["prefer_uploaded_wav"] = False
+
+        use_uploaded = clip_source == "Upload WAV" or bool(
+            st.session_state.get("prefer_uploaded_wav", False)
+        )
+        if use_uploaded and uploaded is not None:
+            try:
+                selected_wav = decode_wav_bytes(uploaded.getvalue())
+            except Exception as exc:
+                st.error(f"Could not decode audio: {exc}")
+                selected_wav = None
+        elif clip_source == "GSC v2 Test Clips" and gsc_clips:
             if resolved_data is not None:
                 wav_path = resolved_data / "raw" / "speech_commands_v0.02" / utt
                 selected_wav = (
                     load_wav_int16_fixed(wav_path).astype(np.float32) / 32768.0
                 )
         elif clip_source == "Built-in Synthesized Clips":
-            word = c1.selectbox(
-                "Command Word", list(TEMPLATE_WORDS), key="clip_word"
-            )
             selected_wav = synth_bank[word]
-        else:
-            uploaded = c1.file_uploader(
-                "Upload WAV file (16 kHz mono preferred)",
-                type=["wav"],
-                key="wav_upload",
-            )
-            if uploaded is not None:
-                try:
-                    selected_wav = decode_wav_bytes(uploaded.getvalue())
-                except Exception as exc:
-                    st.error(f"Could not decode audio: {exc}")
-                    selected_wav = None
 
         noise_choices = ["Clean (No Noise)", *list(noise_bank.keys())]
         noise_choice = c2.selectbox(
