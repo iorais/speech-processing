@@ -574,3 +574,135 @@ def test_command_gate_respects_custom_allowed_commands() -> None:
     assert gate.evaluate(pred_up, timestamp_ms=0.0).accepted is True
     assert gate.evaluate(pred_left, timestamp_ms=500.0).accepted is False
     assert gate.evaluate(pred_left, timestamp_ms=500.0).reason == "non_command"
+
+
+def test_non_16khz_frontend_adapters_and_energy_predictor() -> None:
+    frontends: list[AcousticFrontend] = [
+        CallableFrontendAdapter(extract_mfcc_39, "mfcc_44k", sample_rate=44100),
+        TorchFrontendAdapter(
+            LogMelFrontend(
+                sample_rate=44100, n_fft=2048, win_length=1100, hop_length=441
+            ),
+            "log_mel_44k",
+            sample_rate=44100,
+        ),
+        MockFrontend(name="mock_44k", sample_rate=44100),
+    ]
+    for fe in frontends:
+        dsp = EnergyTemplateKeywordPredictor(fe)
+        for word in SNAKE_COMMANDS:
+            wav_44k = synthesize_command_waveform(word, sample_rate=44100)
+            pred = dsp.predict(wav_44k, sample_rate=44100)
+            assert pred.raw_label == word, f"{fe.name} missed {word}"
+            assert pred.command == word
+            assert pred.confidence >= 0.65
+
+        tree_pred = dsp.predict(
+            synthesize_command_waveform("tree", sample_rate=44100),
+            sample_rate=44100,
+        )
+        assert tree_pred.raw_label == "tree"
+        assert tree_pred.command is None
+
+        # Resampling 16 kHz input into a 44.1 kHz front-end also preserves "go"
+        go_16k = synthesize_command_waveform("go", sample_rate=SAMPLE_RATE)
+        assert dsp.predict(go_16k, sample_rate=SAMPLE_RATE).command == "go"
+
+
+def test_command_gate_vad_float64_precision_and_pcm_parity() -> None:
+    gate = CommandGate(
+        confidence_threshold=0.65, cooldown_ms=0.0, vad_rms_threshold=0.005
+    )
+    pred = CommandPrediction(
+        command="up",
+        raw_label="up",
+        confidence=0.99,
+        probs={"up": 0.99},
+        latency_ms=1.0,
+        frontend_features=None,
+        model_name="m",
+        frontend_name="f",
+    )
+    spy = _CountingSpyPredictor(command="up", confidence=0.99)
+    ctrl = VoiceSnakeController(spy, gate=CommandGate(cooldown_ms=0.0))
+
+    wav_exact = np.full(CLIP_SAMPLES, 0.005, dtype=np.float64)
+    assert gate.is_speech(wav_exact) is True
+    assert gate.evaluate(pred, timestamp_ms=100.0, waveform=wav_exact).accepted
+    res_exact = ctrl.process_input(wav_exact, timestamp_ms=200.0)
+    assert res_exact["gate"].accepted is True
+    assert spy.call_count == 1
+
+    stereo_exact = np.full((2, CLIP_SAMPLES), 0.005, dtype=np.float64)
+    assert gate.is_speech(stereo_exact) is True
+    assert gate.evaluate(
+        pred, timestamp_ms=300.0, waveform=stereo_exact
+    ).accepted
+    assert ctrl.process_input(stereo_exact, timestamp_ms=400.0)["gate"].accepted
+    assert spy.call_count == 2
+
+    below_inputs: list[np.ndarray] = [
+        np.full(CLIP_SAMPLES, 0.004999, dtype=np.float64),
+        np.full(CLIP_SAMPLES, 0.0049, dtype=np.float32),
+        np.full(CLIP_SAMPLES, 100, dtype=np.int16),
+        np.full(CLIP_SAMPLES, 100_000, dtype=np.int32),
+        np.full(CLIP_SAMPLES, 128, dtype=np.uint8),
+    ]
+    for idx, wav_low in enumerate(below_inputs):
+        assert gate.is_speech(wav_low) is False
+        dec = gate.evaluate(
+            pred, timestamp_ms=500.0 + idx * 100.0, waveform=wav_low
+        )
+        assert dec.accepted is False and dec.reason == "silence"
+        res_low = ctrl.process_input(wav_low, timestamp_ms=1500.0 + idx * 100.0)
+        assert res_low["gate"].accepted is False
+        assert res_low["gate"].reason == "silence"
+    assert spy.call_count == 2
+
+    wav_int16_active = np.full(CLIP_SAMPLES, 500, dtype=np.int16)
+    assert gate.is_speech(wav_int16_active) is True
+    assert gate.evaluate(
+        pred, timestamp_ms=3000.0, waveform=wav_int16_active
+    ).accepted
+    assert (
+        ctrl.process_input(wav_int16_active, timestamp_ms=3100.0)[
+            "gate"
+        ].accepted
+        is True
+    )
+    assert spy.call_count == 3
+
+
+def test_stereo_short_channel_heuristic_and_empty_2d() -> None:
+    stereo_2_8 = np.ones((2, 8), dtype=np.float32) * 0.3
+    norm_2_8 = normalize_waveform(stereo_2_8)
+    assert np.count_nonzero(norm_2_8) == 8
+    assert np.allclose(norm_2_8[:8], 0.3)
+    assert np.allclose(norm_2_8[8:], 0.0)
+
+    stereo_8_2 = np.ones((8, 2), dtype=np.float32) * 0.25
+    norm_8_2 = normalize_waveform(stereo_8_2)
+    assert np.count_nonzero(norm_8_2) == 8
+    assert np.allclose(norm_8_2[:8], 0.25)
+
+    empty_2d = normalize_waveform(np.zeros((2, 0), dtype=np.float32))
+    assert empty_2d.shape == (CLIP_SAMPLES,)
+    assert compute_rms(empty_2d) == 0.0
+
+
+def test_load_conformer_from_checkpoint_direct_run_dir_layout(
+    tmp_path: Path,
+) -> None:
+    run_dir = tmp_path / "runs" / "direct_sincnet_run"
+    run_dir.mkdir(parents=True)
+    save_config(
+        {"model": {"type": "conformer", "frontend": "sincnet"}},
+        run_dir / "config.yaml",
+    )
+    model = ConformerKWS(SincNetFrontend(init_mode="mel"), num_classes=35)
+    ckpt_path = run_dir / "best.pt"
+    torch.save({"model_state_dict": model.state_dict()}, ckpt_path)
+
+    loaded = load_conformer_from_checkpoint(ckpt_path)
+    assert loaded.name == "Conformer (direct_sincnet_run)"
+    assert loaded.frontend_name.startswith("SincNet")

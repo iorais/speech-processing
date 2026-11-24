@@ -31,9 +31,9 @@ def _run_injected_snake_app(
     import sys
     from pathlib import Path
 
-    repo_root = str(Path(data_root).resolve())
+    repo_root = str(Path.cwd())
     if repo_root not in sys.path:
-        sys.path.insert(0, str(Path.cwd()))
+        sys.path.insert(0, repo_root)
 
     from apps.snake_app import render_snake_app
 
@@ -264,10 +264,14 @@ def test_snake_app_custom_di_registry_injection(tmp_path: Path) -> None:
                 frontend_name=self.frontend_name,
             )
 
+    build_calls: list[str] = []
+
+    def _build_injected(fe: Any) -> _InjectedPredictor:
+        build_calls.append(fe.name)
+        return _InjectedPredictor(fe)
+
     fe_reg = {"Injected Mock FE": MockFrontend(name="Injected Mock FE")}
-    model_factories = {
-        "Injected Custom Model": lambda fe: _InjectedPredictor(fe)
-    }
+    model_factories = {"Injected Custom Model": _build_injected}
 
     at = AppTest.from_function(
         _run_injected_snake_app,
@@ -280,6 +284,7 @@ def test_snake_app_custom_di_registry_injection(tmp_path: Path) -> None:
         default_timeout=15,
     ).run()
     assert not at.exception
+    assert len(build_calls) == 1
     assert "Injected Custom Model" in " ".join(c.value for c in at.caption)
     assert "Injected Mock FE" in " ".join(c.value for c in at.caption)
 
@@ -320,3 +325,103 @@ def test_snake_app_cli_args_heatmap_and_gsc_replay() -> None:
         at = _find_button(at, "run_clip_btn").click().run()
         assert not at.exception
         assert len(at.dataframe) >= 1
+
+
+def test_snake_app_malformed_and_empty_audio_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    monkeypatch.setenv("SPEECH_KWS_DATA_ROOT", str(empty_dir))
+    monkeypatch.setenv("SPEECH_KWS_RUNS_DIR", str(empty_dir))
+
+    # 1. Malformed & empty WAV upload via file_uploader
+    at = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    at = at.radio(key="input_mode").set_value("Audio Clip Replay").run()
+    at = _find_selectbox(at, "clip_source").select("Upload WAV").run()
+    for fname, payload in [
+        ("bad.wav", b"NOT_A_VALID_WAV_HEADER_12345"),
+        ("empty.wav", b""),
+    ]:
+        at = (
+            at.file_uploader(key="wav_upload")
+            .upload(fname, payload, "audio/wav")
+            .run()
+        )
+        assert not at.exception
+        assert any("Could not decode audio:" in err.value for err in at.error)
+
+    # 2. Malformed & empty WAV via live microphone audio_input
+    at_mic = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    at_mic = at_mic.slider(key="cooldown_ms").set_value(0).run()
+    at_mic = at_mic.radio(key="input_mode").set_value("Live Microphone").run()
+    for fname, payload in [
+        ("bad_mic.wav", b"NOT_A_VALID_WAV_HEADER_12345"),
+        ("empty_mic.wav", b""),
+    ]:
+        at_mic = (
+            at_mic.audio_input(key="mic_audio_input")
+            .upload(fname, payload, "audio/wav")
+            .run()
+        )
+        assert not at_mic.exception
+        assert any(
+            "Could not decode audio:" in err.value for err in at_mic.error
+        )
+        assert len(at_mic.get("audio")) == 0
+
+    # Rerun while broken mic recording persists must remain crash-free,
+    # and subsequent valid audio must clear the error and drive the game.
+    at_mic = at_mic.run()
+    assert not at_mic.exception
+    up_bytes = encode_wav_bytes(synthesize_command_waveform("up"))
+    at_mic = (
+        at_mic.audio_input(key="mic_audio_input")
+        .upload("up.wav", up_bytes, "audio/wav")
+        .run()
+    )
+    assert not at_mic.exception
+    assert not at_mic.error
+    assert at_mic.dataframe[-1].value.iloc[0]["command"] == "up"
+
+
+def test_snake_app_corrupt_checkpoint_fallback_and_nan_heatmap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import warnings
+
+    from apps.snake_app import render_feature_heatmap_rgb
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        nan_rgb = render_feature_heatmap_rgb(
+            np.full((101, 80), np.nan, dtype=np.float32)
+        )
+    assert nan_rgb.shape == (160, 404, 3)
+    assert nan_rgb.dtype == np.uint8
+
+    empty_data = tmp_path / "empty_data"
+    empty_data.mkdir()
+    bad_ckpt = tmp_path / "runs" / "bad_run" / "checkpoints" / "best.pt"
+    bad_ckpt.parent.mkdir(parents=True)
+    bad_ckpt.write_bytes(b"CORRUPT_BYTES")
+
+    monkeypatch.setenv("SPEECH_KWS_DATA_ROOT", str(empty_data))
+    monkeypatch.setenv("SPEECH_KWS_RUNS_DIR", str(tmp_path / "runs"))
+
+    at = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    assert not at.exception
+    ckpt_opt = next(
+        opt
+        for opt in _find_selectbox(at, "model_select").options
+        if "bad_run/best.pt" in opt
+    )
+    at = _find_selectbox(at, "model_select").select(ckpt_opt).run()
+    assert not at.exception
+    assert any("Failed to load model" in err.value for err in at.error)
+
+    # Fallback predictor continues to run inference cleanly
+    at = at.radio(key="input_mode").set_value("Audio Clip Replay").run()
+    at = _find_button(at, "run_clip_btn").click().run()
+    assert not at.exception
+    assert len(at.dataframe) >= 1
