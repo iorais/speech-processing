@@ -543,6 +543,7 @@ def render_snake_app(
 
         if uploaded is not None:
             upload_digest = (
+                getattr(uploaded, "file_id", None),
                 uploaded.name,
                 hashlib.sha256(uploaded.getvalue()).hexdigest(),
             )
@@ -689,8 +690,25 @@ def render_snake_app(
             feats_to_show is None
             and st.session_state.get("last_audio") is not None
         ):
-            feats_to_show = selected_fe.extract(st.session_state["last_audio"])
-            feats_fe_name = selected_fe.name
+            try:
+                raw_audio = st.session_state["last_audio"]
+                fe_sr = int(getattr(selected_fe, "sample_rate", SAMPLE_RATE))
+                if fe_sr > 0 and fe_sr != SAMPLE_RATE:
+                    target_len = max(
+                        1, int(round(len(raw_audio) * fe_sr / SAMPLE_RATE))
+                    )
+                    fe_audio = normalize_waveform(
+                        raw_audio,
+                        target_len=target_len,
+                        sample_rate=SAMPLE_RATE,
+                        target_sample_rate=fe_sr,
+                    )
+                else:
+                    fe_audio = raw_audio
+                feats_to_show = selected_fe.extract(fe_audio)
+                feats_fe_name = selected_fe.name
+            except Exception:
+                feats_to_show = None
 
         if feats_to_show is not None and feats_to_show.size > 0:
             rgb = render_feature_heatmap_rgb(feats_to_show)

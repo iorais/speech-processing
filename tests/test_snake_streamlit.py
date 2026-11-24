@@ -457,3 +457,114 @@ def test_snake_app_clip_replay_always_exposes_wav_uploader(
     at = _find_button(at, "run_clip_btn").click().run()
     assert not at.exception
     assert at.dataframe[-1].value.iloc[0]["raw_label"] == "tree"
+
+
+def test_snake_app_reupload_same_wav_after_source_switch_uses_uploaded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    monkeypatch.setenv("SPEECH_KWS_DATA_ROOT", str(empty_dir))
+    monkeypatch.setenv("SPEECH_KWS_RUNS_DIR", str(empty_dir))
+
+    at = AppTest.from_file(APP_PATH, default_timeout=15).run()
+    at = at.slider(key="cooldown_ms").set_value(0).run()
+    at = at.radio(key="input_mode").set_value("Audio Clip Replay").run()
+    at = _find_selectbox(at, "clip_word").select("up").run()
+
+    wav_left = encode_wav_bytes(synthesize_command_waveform("left"))
+    at = (
+        at.file_uploader(key="wav_upload")
+        .upload("left.wav", wav_left, "audio/wav")
+        .run()
+    )
+    at = _find_button(at, "run_clip_btn").click().run()
+    assert not at.exception
+    assert at.dataframe[-1].value.iloc[0]["command"] == "left"
+
+    at = _find_selectbox(at, "clip_source").select("Upload WAV").run()
+    at = (
+        _find_selectbox(at, "clip_source")
+        .select("Built-in Synthesized Clips")
+        .run()
+    )
+    at = _find_button(at, "run_clip_btn").click().run()
+    assert not at.exception
+    assert at.dataframe[-1].value.iloc[0]["command"] == "up"
+
+    # Re-uploading identical WAV bytes after switching source uses the upload
+    at = (
+        at.file_uploader(key="wav_upload")
+        .upload("left.wav", wav_left, "audio/wav")
+        .run()
+    )
+    at = _find_button(at, "run_clip_btn").click().run()
+    assert not at.exception
+    assert at.dataframe[-1].value.iloc[0]["command"] == "left"
+
+
+def test_snake_app_last_audio_heatmap_resamples_for_non_16khz_frontend(
+    tmp_path: Path,
+) -> None:
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+
+    class _Strict44kFrontend:
+        name = "Strict44kFE"
+        sample_rate = 44100
+
+        def extract(self, waveform: np.ndarray) -> np.ndarray:
+            arr = np.asarray(waveform, dtype=np.float32)
+            if len(arr) != 44100:
+                raise ValueError(f"Expected 44100 samples, got {len(arr)}")
+            return np.ones((101, 16), dtype=np.float32)
+
+    class _NoFeatPredictor:
+        name = "NoFeatPredictor"
+        frontend_name = "Strict44kFE"
+        class_names = SNAKE_COMMANDS
+
+        def __init__(self, frontend: Any) -> None:
+            self.frontend = frontend
+
+        def predict(
+            self,
+            audio_or_cmd: np.ndarray | str,
+            *,
+            sample_rate: int = SAMPLE_RATE,
+        ) -> CommandPrediction:
+            return CommandPrediction(
+                command="go",
+                raw_label="go",
+                confidence=0.95,
+                probs={c: 0.95 if c == "go" else 0.01 for c in SNAKE_COMMANDS},
+                latency_ms=0.2,
+                frontend_features=None,
+                model_name=self.name,
+                frontend_name=self.frontend.name,
+            )
+
+    at = AppTest.from_function(
+        _run_injected_snake_app,
+        kwargs={
+            "frontend_registry": {"Strict44kFE": _Strict44kFrontend()},
+            "model_factories": {
+                "NoFeatPredictor": lambda fe: _NoFeatPredictor(fe)
+            },
+            "data_root": str(empty_dir),
+            "runs_root": str(empty_dir),
+        },
+        default_timeout=15,
+    ).run()
+    assert not at.exception
+
+    at = at.radio(key="input_mode").set_value("Audio Clip Replay").run()
+    at = _find_button(at, "run_clip_btn").click().run()
+    assert not at.exception
+    assert len(at.get("image")) >= 1
+
+    # Simulated control after Clip Replay also exercises fallback cleanly
+    at = at.radio(key="input_mode").set_value("Simulated / Keyboard").run()
+    at = _find_button(at, "btn_cmd_up").click().run()
+    assert not at.exception
+    assert len(at.get("image")) >= 1

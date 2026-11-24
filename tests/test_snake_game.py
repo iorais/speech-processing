@@ -832,3 +832,57 @@ def test_snake_game_aliases_strict_gate_and_default_energy_predictor() -> None:
     out = default_dsp.predict(synthesize_command_waveform("go"))
     assert 0.0 <= out.confidence <= 1.0
     assert isinstance(out.probs, dict)
+
+
+def test_command_gate_rejects_nonfinite_confidence_and_params() -> None:
+    for bad_kwargs in (
+        {"confidence_threshold": float("nan")},
+        {"cooldown_ms": float("inf")},
+        {"vad_rms_threshold": float("-inf")},
+    ):
+        with pytest.raises(ValueError, match="finite"):
+            CommandGate(**bad_kwargs)
+
+    gate = CommandGate(confidence_threshold=0.65, cooldown_ms=350.0)
+    for bad_conf in (float("nan"), float("inf"), float("-inf")):
+        pred_bad = CommandPrediction(
+            command="up",
+            raw_label="up",
+            confidence=bad_conf,
+            probs={"up": 0.9},
+            latency_ms=1.0,
+            frontend_features=None,
+            model_name="m",
+            frontend_name="f",
+        )
+        dec = gate.evaluate(pred_bad, timestamp_ms=100.0)
+        assert dec.accepted is False
+        assert dec.reason == "low_confidence"
+
+    pred_ok = CommandPrediction(
+        command="up",
+        raw_label="up",
+        confidence=0.95,
+        probs={"up": 0.95},
+        latency_ms=1.0,
+        frontend_features=None,
+        model_name="m",
+        frontend_name="f",
+    )
+    with pytest.raises(ValueError, match="timestamp_ms"):
+        gate.evaluate(pred_ok, timestamp_ms=float("nan"))
+
+    assert gate.evaluate(pred_ok, timestamp_ms=100.0).accepted is True
+    assert gate.evaluate(pred_ok, timestamp_ms=200.0).reason == "cooldown"
+
+    spy = _CountingSpyPredictor(command="go", confidence=float("nan"))
+    ctrl = VoiceSnakeController(spy, gate=CommandGate(cooldown_ms=350.0))
+    tone = np.full(CLIP_SAMPLES, 0.2, dtype=np.float32)
+    res_nan = ctrl.process_input(tone, timestamp_ms=1000.0)
+    assert res_nan["gate"].accepted is False
+    assert res_nan["gate"].reason == "low_confidence"
+    assert res_nan["applied"] is False
+    assert ctrl.game.running is False
+
+    with pytest.raises(ValueError, match="timestamp_ms"):
+        ctrl.process_input(tone, timestamp_ms=float("nan"))

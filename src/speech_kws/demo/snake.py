@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import random
 import time
 from collections.abc import Sequence
@@ -257,6 +258,15 @@ class CommandGate:
         self.confidence_threshold = float(confidence_threshold)
         self.cooldown_ms = float(cooldown_ms)
         self.vad_rms_threshold = float(vad_rms_threshold)
+        if not (
+            math.isfinite(self.confidence_threshold)
+            and math.isfinite(self.cooldown_ms)
+            and math.isfinite(self.vad_rms_threshold)
+        ):
+            raise ValueError(
+                "confidence_threshold, cooldown_ms, and vad_rms_threshold "
+                "must be finite."
+            )
         self.allowed_commands = tuple(c.lower() for c in allowed_commands)
         self._last_accepted_ms: float | None = None
 
@@ -307,7 +317,8 @@ class CommandGate:
                 reason=reason,
             )
 
-        if prediction.confidence <= self.confidence_threshold:
+        conf = float(prediction.confidence)
+        if not math.isfinite(conf) or conf <= self.confidence_threshold:
             return GateDecision(
                 accepted=False,
                 command=None,
@@ -321,6 +332,10 @@ class CommandGate:
             if timestamp_ms is None
             else float(timestamp_ms)
         )
+        if not math.isfinite(now_ms):
+            raise ValueError(
+                f"timestamp_ms must be finite, got {timestamp_ms!r}."
+            )
         if (
             self._last_accepted_ms is not None
             and (now_ms - self._last_accepted_ms) < self.cooldown_ms
@@ -407,6 +422,10 @@ class VoiceSnakeController:
             if timestamp_ms is None
             else float(timestamp_ms)
         )
+        if not math.isfinite(now_ms):
+            raise ValueError(
+                f"timestamp_ms must be finite, got {timestamp_ms!r}."
+            )
         is_audio = not isinstance(audio_or_cmd, str)
 
         if is_audio and not bypass_gate:
