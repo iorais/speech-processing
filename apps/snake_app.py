@@ -32,6 +32,7 @@ from speech_kws.demo import (
     CommandGate,
     CommandPrediction,
     CommandPredictor,
+    EnergyTemplateKeywordPredictor,
     SnakeGame,
     SnakeState,
     VoiceSnakeController,
@@ -136,6 +137,7 @@ def render_feature_heatmap_rgb(
     arr = np.asarray(features, dtype=np.float32)
     if arr.ndim != 2 or arr.size == 0:
         return np.zeros((height, width, 3), dtype=np.uint8)
+    arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
 
     # Transpose so frequency/channel axis is vertical (low bin at bottom)
     img = np.flipud(arr.T)
@@ -246,6 +248,25 @@ def _probe_sounddevice_status() -> tuple[bool, str]:
         )
 
 
+def _build_predictor_with_fallback(
+    model_key: str,
+    model_factories: dict[str, Callable[[AcousticFrontend], CommandPredictor]],
+    frontend: AcousticFrontend,
+    existing: CommandPredictor | None = None,
+) -> tuple[CommandPredictor, str | None]:
+    """Build predictor from factory, falling back cleanly on load errors."""
+    try:
+        return model_factories[model_key](frontend), None
+    except Exception as exc:
+        err_msg = f"Failed to load model '{model_key}': {exc}"
+        try:
+            return EnergyTemplateKeywordPredictor(frontend), err_msg
+        except Exception:
+            if existing is not None:
+                return existing, err_msg
+            raise
+
+
 def _ensure_session_controller(
     frontend_registry: dict[str, AcousticFrontend],
     model_factories: dict[str, Callable[[AcousticFrontend], CommandPredictor]],
@@ -256,19 +277,30 @@ def _ensure_session_controller(
         st.session_state["snake_game"] = SnakeGame(seed=42)
     if "snake_gate" not in st.session_state:
         st.session_state["snake_gate"] = CommandGate()
+
+    fe_names = list(frontend_registry.keys())
+    model_names = list(model_factories.keys())
+
     if "snake_controller" not in st.session_state:
-        first_fe = next(iter(frontend_registry.values()))
-        first_factory = next(iter(model_factories.values()))
+        first_fe_key = fe_names[0]
+        first_model_key = model_names[0]
+        first_fe = frontend_registry[first_fe_key]
+        init_pred, init_err = _build_predictor_with_fallback(
+            first_model_key, model_factories, first_fe
+        )
         st.session_state["snake_controller"] = VoiceSnakeController(
-            predictor=first_factory(first_fe),
+            predictor=init_pred,
             game=st.session_state["snake_game"],
             gate=st.session_state["snake_gate"],
             history_limit=30,
         )
+        st.session_state["active_di_sig"] = (first_fe_key, first_model_key)
+        if init_err is not None:
+            st.session_state["di_load_error"] = init_err
+        else:
+            st.session_state.pop("di_load_error", None)
 
     controller: VoiceSnakeController = st.session_state["snake_controller"]
-    fe_names = list(frontend_registry.keys())
-    model_names = list(model_factories.keys())
 
     with st.sidebar:
         st.header("Dependency Injection")
@@ -309,6 +341,7 @@ def _ensure_session_controller(
             controller.reset()
             st.session_state.pop("last_audio", None)
             st.session_state.pop("last_mic_digest", None)
+            st.session_state.pop("last_mic_error", None)
         if c_step.button("Step Tick", key="tick_game"):
             controller.tick()
 
@@ -330,9 +363,21 @@ def _ensure_session_controller(
     selected_fe = frontend_registry[fe_key]
     active_sig = (fe_key, model_key)
     if st.session_state.get("active_di_sig") != active_sig:
-        predictor = model_factories[model_key](selected_fe)
+        predictor, load_err = _build_predictor_with_fallback(
+            model_key,
+            model_factories,
+            selected_fe,
+            existing=controller.predictor,
+        )
         controller.set_predictor(predictor)
         st.session_state["active_di_sig"] = active_sig
+        if load_err is not None:
+            st.session_state["di_load_error"] = load_err
+        else:
+            st.session_state.pop("di_load_error", None)
+
+    if st.session_state.get("di_load_error"):
+        st.error(st.session_state["di_load_error"])
 
     return controller, selected_fe, controller.predictor
 
@@ -487,7 +532,11 @@ def render_snake_app(
                 key="wav_upload",
             )
             if uploaded is not None:
-                selected_wav = decode_wav_bytes(uploaded.getvalue())
+                try:
+                    selected_wav = decode_wav_bytes(uploaded.getvalue())
+                except Exception as exc:
+                    st.error(f"Could not decode audio: {exc}")
+                    selected_wav = None
 
         noise_choices = ["Clean (No Noise)", *list(noise_bank.keys())]
         noise_choice = c2.selectbox(
@@ -544,14 +593,25 @@ def render_snake_app(
             digest = hashlib.sha256(raw_bytes).hexdigest()
             if st.session_state.get("last_mic_digest") != digest:
                 st.session_state["last_mic_digest"] = digest
-                mic_wav = decode_wav_bytes(raw_bytes)
-                st.session_state["last_audio"] = mic_wav
-                controller.process_input(
-                    mic_wav,
-                    sample_rate=SAMPLE_RATE,
-                    auto_step=True,
-                    source="microphone",
-                )
+                try:
+                    mic_wav = decode_wav_bytes(raw_bytes)
+                except Exception as exc:
+                    st.session_state["last_mic_error"] = (
+                        f"Could not decode audio: {exc}"
+                    )
+                else:
+                    st.session_state.pop("last_mic_error", None)
+                    st.session_state["last_audio"] = mic_wav
+                    controller.process_input(
+                        mic_wav,
+                        sample_rate=SAMPLE_RATE,
+                        auto_step=True,
+                        source="microphone",
+                    )
+            if st.session_state.get("last_mic_error"):
+                st.error(st.session_state["last_mic_error"])
+        else:
+            st.session_state.pop("last_mic_error", None)
         if st.session_state.get("last_audio") is not None:
             st.audio(
                 encode_wav_bytes(
@@ -582,17 +642,23 @@ def render_snake_app(
         feats_to_show: np.ndarray | None = (
             last_pred.frontend_features if last_pred is not None else None
         )
+        feats_fe_name = (
+            last_pred.frontend_name
+            if last_pred is not None and feats_to_show is not None
+            else selected_fe.name
+        )
         if (
             feats_to_show is None
             and st.session_state.get("last_audio") is not None
         ):
             feats_to_show = selected_fe.extract(st.session_state["last_audio"])
+            feats_fe_name = selected_fe.name
 
         if feats_to_show is not None and feats_to_show.size > 0:
             rgb = render_feature_heatmap_rgb(feats_to_show)
             st.image(
                 rgb,
-                caption=f"{selected_fe.name} features {feats_to_show.shape}",
+                caption=f"{feats_fe_name} features {feats_to_show.shape}",
                 width="stretch",
             )
         else:

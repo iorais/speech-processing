@@ -15,6 +15,7 @@ from speech_kws.demo.interfaces import (
     SNAKE_COMMANDS,
     CommandPrediction,
     CommandPredictor,
+    _to_float_mono,
     compute_rms,
     normalize_waveform,
 )
@@ -250,10 +251,11 @@ class CommandGate:
         self._last_accepted_ms = None
 
     def is_speech(self, waveform: np.ndarray) -> bool:
-        """Return True if normalized waveform RMS meets VAD threshold."""
+        """Return True if scaled mono waveform RMS meets VAD threshold."""
         if self.vad_rms_threshold <= 0.0:
             return True
-        return compute_rms(waveform) >= self.vad_rms_threshold
+        mono = _to_float_mono(waveform, dtype=np.float64)
+        return compute_rms(mono) >= self.vad_rms_threshold
 
     def evaluate(
         self,
@@ -263,9 +265,7 @@ class CommandGate:
         waveform: np.ndarray | None = None,
     ) -> GateDecision:
         """Evaluate whether a prediction should drive the Snake game."""
-        if waveform is not None and not self.is_speech(
-            normalize_waveform(waveform)
-        ):
+        if waveform is not None and not self.is_speech(waveform):
             return GateDecision(
                 accepted=False,
                 command=None,
@@ -396,8 +396,7 @@ class VoiceSnakeController:
         is_audio = not isinstance(audio_or_cmd, str)
 
         if is_audio and not bypass_gate:
-            wav = normalize_waveform(audio_or_cmd, sample_rate=sample_rate)
-            if not self.gate.is_speech(wav):
+            if not self.gate.is_speech(audio_or_cmd):
                 prediction = CommandPrediction(
                     command=None,
                     raw_label="silence",
@@ -417,11 +416,12 @@ class VoiceSnakeController:
                     reason="silence",
                 )
             else:
+                wav = normalize_waveform(audio_or_cmd, sample_rate=sample_rate)
                 prediction = self.predictor.predict(
                     wav, sample_rate=SAMPLE_RATE
                 )
                 decision = self.gate.evaluate(
-                    prediction, timestamp_ms=now_ms, waveform=wav
+                    prediction, timestamp_ms=now_ms, waveform=audio_or_cmd
                 )
         else:
             prediction = self.predictor.predict(

@@ -77,6 +77,11 @@ def _as_simulated_prediction(
     )
 
 
+def _target_len_for_rate(sample_rate: int) -> int:
+    """Return 1-second target sample count for an arbitrary sample rate."""
+    return max(1, int(round(CLIP_SAMPLES * sample_rate / SAMPLE_RATE)))
+
+
 class CallableFrontendAdapter:
     """Wrap classical feature callables into the AcousticFrontend protocol."""
 
@@ -101,7 +106,8 @@ class CallableFrontendAdapter:
         """Extract normalized (T, D) float32 features using the wrapped fn."""
         wav = normalize_waveform(
             waveform,
-            target_len=CLIP_SAMPLES,
+            target_len=_target_len_for_rate(self.sample_rate),
+            sample_rate=self.sample_rate,
             target_sample_rate=self.sample_rate,
         )
         if self._accepts_sample_rate:
@@ -150,7 +156,8 @@ class TorchFrontendAdapter:
         """Extract normalized (T, D) float32 features via PyTorch forward."""
         wav = normalize_waveform(
             waveform,
-            target_len=CLIP_SAMPLES,
+            target_len=_target_len_for_rate(self.sample_rate),
+            sample_rate=self.sample_rate,
             target_sample_rate=self.sample_rate,
         )
         tensor = torch.from_numpy(wav).unsqueeze(0).to(self.device)
@@ -180,7 +187,8 @@ class MockFrontend:
         """Compute (n_frames, n_bins) float32 log-FFT spectrogram."""
         wav = normalize_waveform(
             waveform,
-            target_len=CLIP_SAMPLES,
+            target_len=_target_len_for_rate(self.sample_rate),
+            sample_rate=self.sample_rate,
             target_sample_rate=self.sample_rate,
         )
         win_len = 400
@@ -250,7 +258,12 @@ class DeterministicCommandPredictor:
                 confidence=self.confidence,
             )
 
-        wav = normalize_waveform(audio_or_cmd, sample_rate=sample_rate)
+        wav = normalize_waveform(
+            audio_or_cmd,
+            target_len=_target_len_for_rate(self.frontend.sample_rate),
+            sample_rate=sample_rate,
+            target_sample_rate=self.frontend.sample_rate,
+        )
         feats = self.frontend.extract(wav)
         if self._script:
             raw_label = self._script[self._cursor % len(self._script)]
@@ -318,7 +331,12 @@ class ComposedFrontendModelPredictor:
             )
 
         t0 = time.perf_counter()
-        wav = normalize_waveform(audio_or_cmd, sample_rate=sample_rate)
+        wav = normalize_waveform(
+            audio_or_cmd,
+            target_len=_target_len_for_rate(self.frontend.sample_rate),
+            sample_rate=sample_rate,
+            target_sample_rate=self.frontend.sample_rate,
+        )
         feats = self.frontend.extract(wav)
         logits = np.asarray(
             self.classifier.predict_logits_from_features(feats),
@@ -485,9 +503,20 @@ class KWSAdapterPredictor:
 
         t0 = time.perf_counter()
         wav = normalize_waveform(audio_or_cmd, sample_rate=sample_rate)
-        feats = (
-            self.frontend.extract(wav) if self.frontend is not None else None
-        )
+        if self.frontend is not None:
+            fe_wav = (
+                wav
+                if self.frontend.sample_rate == SAMPLE_RATE
+                else normalize_waveform(
+                    wav,
+                    target_len=_target_len_for_rate(self.frontend.sample_rate),
+                    sample_rate=SAMPLE_RATE,
+                    target_sample_rate=self.frontend.sample_rate,
+                )
+            )
+            feats = self.frontend.extract(fe_wav)
+        else:
+            feats = None
         logits = np.asarray(
             self.adapter.predict_logits(wav[None, :]), dtype=np.float32
         )
@@ -766,7 +795,7 @@ class EnergyTemplateKeywordPredictor:
         t0 = time.perf_counter()
         wav = normalize_waveform(
             audio_or_cmd,
-            target_len=CLIP_SAMPLES,
+            target_len=_target_len_for_rate(self.frontend.sample_rate),
             sample_rate=sample_rate,
             target_sample_rate=self.frontend.sample_rate,
         )
@@ -984,13 +1013,26 @@ def load_conformer_from_checkpoint(
             f"Unsupported checkpoint payload type: {type(payload)!r}."
         )
 
+    run_dir = (
+        ckpt_p.parent.parent
+        if ckpt_p.parent.name == "checkpoints"
+        else ckpt_p.parent
+    )
     cfg: dict[str, Any] = {}
     if config_path is not None and Path(config_path).is_file():
         cfg = load_config(config_path)
     else:
-        sibling = ckpt_p.parent.parent / "config.yaml"
-        if sibling.is_file():
-            cfg = load_config(sibling)
+        candidates = (
+            [ckpt_p.parent.parent / "config.yaml"]
+            if ckpt_p.parent.name == "checkpoints"
+            else [
+                ckpt_p.parent / "config.yaml",
+                ckpt_p.parent.parent / "config.yaml",
+            ]
+        )
+        cfg_file = next((cand for cand in candidates if cand.is_file()), None)
+        if cfg_file is not None:
+            cfg = load_config(cfg_file)
         elif isinstance(payload, dict) and isinstance(
             payload.get("config"), dict
         ):
@@ -1055,7 +1097,7 @@ def load_conformer_from_checkpoint(
         pooling=str(conf_cfg.get("pooling", "mean")),
     )
     model.load_state_dict(state_dict, strict=True)
-    run_label = name or f"Conformer ({ckpt_p.parent.parent.name})"
+    run_label = name or f"Conformer ({run_dir.name})"
     return ConformerKWSPredictor(
         model=model,
         class_names=class_names,

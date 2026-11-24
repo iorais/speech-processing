@@ -80,35 +80,46 @@ class CommandPredictor(Protocol):
         ...
 
 
-def _to_float32_mono(waveform: Any) -> np.ndarray:
-    """Convert Tensor/array-like PCM or float audio to finite 1D float32."""
+def _to_float_mono(
+    waveform: Any,
+    *,
+    dtype: np.dtype[Any] | type[np.floating[Any]] = np.float32,
+) -> np.ndarray:
+    """Convert Tensor/array-like PCM or float audio to finite 1D mono."""
     if hasattr(waveform, "detach") and hasattr(waveform, "cpu"):
         arr = waveform.detach().cpu().numpy()
     else:
         arr = np.asarray(waveform)
 
     if arr.dtype == np.int16:
-        arr_f = arr.astype(np.float32) / 32768.0
+        arr_f = arr.astype(dtype) / 32768.0
     elif arr.dtype == np.int32:
-        arr_f = arr.astype(np.float32) / 2147483648.0
+        arr_f = arr.astype(dtype) / 2147483648.0
     elif arr.dtype == np.uint8:
-        arr_f = (arr.astype(np.float32) - 128.0) / 128.0
+        arr_f = (arr.astype(dtype) - 128.0) / 128.0
     else:
-        arr_f = arr.astype(np.float32, copy=False)
+        arr_f = arr.astype(dtype, copy=False)
 
     if arr_f.ndim == 0 or arr_f.ndim > 2:
         raise ValueError(
             f"Expected 1D or 2D waveform array, got shape {arr_f.shape}."
         )
+    if arr_f.size == 0:
+        return np.zeros(0, dtype=dtype)
     if arr_f.ndim == 2:
         if arr_f.shape[0] == 1 or arr_f.shape[1] == 1:
             arr_f = arr_f.reshape(-1)
-        elif arr_f.shape[0] <= 8 < arr_f.shape[1]:
-            arr_f = arr_f.mean(axis=0, dtype=np.float32)
+        elif arr_f.shape[0] <= 8 and arr_f.shape[0] < arr_f.shape[1]:
+            arr_f = arr_f.mean(axis=0, dtype=dtype)
         else:
-            arr_f = arr_f.mean(axis=1, dtype=np.float32)
+            arr_f = arr_f.mean(axis=1, dtype=dtype)
 
     return np.nan_to_num(arr_f, nan=0.0, posinf=0.0, neginf=0.0)
+
+
+def _to_float32_mono(waveform: Any) -> np.ndarray:
+    """Convert Tensor/array-like PCM or float audio to finite 1D float32."""
+    return _to_float_mono(waveform, dtype=np.float32)
 
 
 def normalize_waveform(
