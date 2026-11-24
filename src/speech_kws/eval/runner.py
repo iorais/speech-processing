@@ -26,13 +26,27 @@ class KWSModelAdapter(Protocol):
         ...
 
 
+def _format_snr_tag(snr_db: float) -> str:
+    """Format SNR value into a filename-safe tag preserving fractions."""
+    prefix = "m" if snr_db < 0 else ""
+    mag = abs(float(snr_db))
+    if mag.is_integer():
+        return f"{prefix}{int(mag)}"
+    mag_str = f"{mag:g}".replace(".", "p")
+    return f"{prefix}{mag_str}"
+
+
 def _run_batched_inference(
     adapter: KWSModelAdapter,
     waveforms: np.ndarray,
     batch_size: int,
 ) -> np.ndarray:
-    chunks: list[np.ndarray] = []
+    if batch_size < 1:
+        raise ValueError(f"batch_size must be >= 1, got {batch_size}")
     n = len(waveforms)
+    if n == 0:
+        return np.empty((0, 0), dtype=np.float32)
+    chunks: list[np.ndarray] = []
     for start in range(0, n, batch_size):
         batch = np.ascontiguousarray(
             waveforms[start : start + batch_size], dtype=np.float32
@@ -76,6 +90,8 @@ def evaluate_snr_grid(
     output_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Evaluate an adapter across Clean and domain x SNR noise conditions."""
+    if batch_size < 1:
+        raise ValueError(f"batch_size must be >= 1, got {batch_size}")
     clean_f32 = np.asarray(clean_waveforms, dtype=np.float32)
     y_true = np.asarray(labels, dtype=np.int64)
     out_path = Path(output_dir) if output_dir is not None else None
@@ -104,25 +120,32 @@ def evaluate_snr_grid(
             cond_key = "clean"
             inputs = clean_f32
         else:
-            snr_tag = f"m{abs(int(snr_db))}" if snr_db < 0 else f"{int(snr_db)}"
+            snr_tag = _format_snr_tag(snr_db)
             cond_key = f"{domain}_snr_{snr_tag}db"
             dom_df = noise_schedule_df[noise_schedule_df["domain"] == domain]
             inputs = _build_noisy_waveforms(
                 clean_f32, dom_df, noise_bank, snr_db=snr_db
             )
 
-        logits = _run_batched_inference(adapter, inputs, batch_size=batch_size)
-        preds = np.argmax(logits, axis=1).astype(np.int64)
+        if len(inputs) == 0:
+            logits = np.empty((0, len(class_names)), dtype=np.float32)
+            preds = np.empty((0,), dtype=np.int64)
+        else:
+            logits = _run_batched_inference(
+                adapter, inputs, batch_size=batch_size
+            )
+            preds = np.argmax(logits, axis=1).astype(np.int64)
         metrics = compute_classification_metrics(
             y_true, preds, class_names=class_names
         )
 
         if out_path is not None:
+            logits_f16 = np.clip(logits, -65504.0, 65504.0).astype(np.float16)
             np.savez_compressed(
                 out_path / f"preds_{cond_key}.npz",
                 y_true=y_true,
                 y_pred=preds,
-                logits=logits.astype(np.float16),
+                logits=logits_f16,
             )
 
         results["conditions"].append(

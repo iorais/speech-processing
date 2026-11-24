@@ -28,17 +28,22 @@ def compute_classification_metrics(
         )
 
     n_classes = len(class_names)
-    accuracy = float(np.mean(yt == yp)) if len(yt) > 0 else 0.0
-    macro_f1 = float(
-        f1_score(
-            yt,
-            yp,
-            labels=list(range(n_classes)),
-            average="macro",
-            zero_division=0,
+    if len(yt) == 0:
+        accuracy = 0.0
+        macro_f1 = 0.0
+        cm = np.zeros((n_classes, n_classes), dtype=np.int64)
+    else:
+        accuracy = float(np.mean(yt == yp))
+        macro_f1 = float(
+            f1_score(
+                yt,
+                yp,
+                labels=list(range(n_classes)),
+                average="macro",
+                zero_division=0,
+            )
         )
-    )
-    cm = confusion_matrix(yt, yp, labels=list(range(n_classes)))
+        cm = confusion_matrix(yt, yp, labels=list(range(n_classes)))
 
     per_class_acc: dict[str, float | None] = {}
     for idx, cname in enumerate(class_names):
@@ -125,7 +130,8 @@ def mcnemar_test(
             "exact": True,
         }
 
-    chi2_stat = ((abs(n_a_only - n_b_only) - 1.0) ** 2) / n_disc
+    continuity_diff = max(0.0, abs(n_a_only - n_b_only) - 1.0)
+    chi2_stat = (continuity_diff**2) / n_disc
     p_value = float(stats.chi2.sf(chi2_stat, df=1))
     return {
         "n_a_only_correct": n_a_only,
@@ -143,6 +149,11 @@ def benchmark_latency(
     sync_mps: bool = True,
 ) -> dict[str, float | int]:
     """Measure per-call latency in milliseconds with MPS synchronization."""
+    if warmup < 0:
+        raise ValueError(f"warmup must be >= 0, got {warmup}")
+    if trials < 1:
+        raise ValueError(f"trials must be >= 1, got {trials}")
+
     use_mps_sync = (
         sync_mps and torch.backends.mps.is_available() and hasattr(torch, "mps")
     )

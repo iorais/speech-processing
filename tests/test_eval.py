@@ -11,11 +11,13 @@ import pytest
 
 from speech_kws.data import CLASSES_35, CLIP_SAMPLES
 from speech_kws.eval import (
+    benchmark_latency,
     compute_classification_metrics,
     evaluate_snr_grid,
     filterbank_jsd,
     mcnemar_test,
 )
+from speech_kws.eval.runner import _run_batched_inference
 from speech_kws.models import SincNetFrontend
 
 
@@ -32,7 +34,7 @@ def test_mcnemar_exact_and_asymptotic() -> None:
     assert res_sig["n_b_only_correct"] == 2
     assert res_sig["p_value"] < 0.001
 
-    # Balanced large discordant count >= 25 -> chi2, non-significant
+    # Balanced large discordant count >= 25 -> chi2, exact tie statistic == 0.0
     y_big = np.zeros(60, dtype=np.int64)
     pa = np.zeros(60, dtype=np.int64)
     pb = np.zeros(60, dtype=np.int64)
@@ -40,7 +42,20 @@ def test_mcnemar_exact_and_asymptotic() -> None:
     pa[15:30] = 1
     res_tie = mcnemar_test(y_big, pa, pb)
     assert res_tie["exact"] is False
-    assert res_tie["p_value"] > 0.8
+    assert res_tie["statistic"] == pytest.approx(0.0)
+    assert res_tie["p_value"] == pytest.approx(1.0)
+
+    # |b - c| == 1 (13 vs 12) -> Edwards continuity correction clamps to 0.0
+    pa_one = np.zeros(60, dtype=np.int64)
+    pb_one = np.zeros(60, dtype=np.int64)
+    pb_one[:13] = 1
+    pa_one[13:25] = 1
+    res_one = mcnemar_test(y_big, pa_one, pb_one)
+    assert res_one["exact"] is False
+    assert res_one["n_a_only_correct"] == 13
+    assert res_one["n_b_only_correct"] == 12
+    assert res_one["statistic"] == pytest.approx(0.0)
+    assert res_one["p_value"] == pytest.approx(1.0)
 
 
 def test_filterbank_jsd() -> None:
@@ -136,3 +151,126 @@ def test_minimal_pair_metrics_and_snr_grid_runner(tmp_path: Path) -> None:
         (out_dir / "eval_summary.json").read_text(encoding="utf-8")
     )
     assert summary["conditions"][0]["accuracy"] == pytest.approx(0.5)
+
+
+def test_eval_metrics_empty_and_validation() -> None:
+    empty_metrics = compute_classification_metrics(
+        np.empty(0, dtype=np.int64),
+        np.empty(0, dtype=np.int64),
+        CLASSES_35,
+    )
+    assert empty_metrics["num_samples"] == 0
+    assert empty_metrics["accuracy"] == 0.0
+    assert empty_metrics["macro_f1"] == 0.0
+    assert len(empty_metrics["confusion_matrix"]) == len(CLASSES_35)
+    assert all(v is None for v in empty_metrics["per_class_accuracy"].values())
+
+    with pytest.raises(ValueError, match="trials"):
+        benchmark_latency(lambda: None, warmup=0, trials=0, sync_mps=False)
+    with pytest.raises(ValueError, match="warmup"):
+        benchmark_latency(lambda: None, warmup=-1, trials=1, sync_mps=False)
+
+
+def test_filterbank_jsd_rejects_nonfinite() -> None:
+    finite = np.ones((4, 16), dtype=np.float64)
+    nan_arr = np.full((4, 16), np.nan, dtype=np.float64)
+    inf_arr = np.full((4, 16), np.inf, dtype=np.float64)
+    with pytest.raises(ValueError, match="finite"):
+        filterbank_jsd(finite, nan_arr)
+    with pytest.raises(ValueError, match="finite"):
+        filterbank_jsd(inf_arr, finite)
+
+
+def test_runner_empty_batch_fractional_snr_and_float16_clip(
+    tmp_path: Path,
+) -> None:
+    class OverflowAdapter:
+        name = "overflow"
+        protocol = "35class"
+
+        def predict_logits(self, waveforms: np.ndarray) -> np.ndarray:
+            logits = np.full(
+                (len(waveforms), len(CLASSES_35)), -80000.0, dtype=np.float32
+            )
+            logits[:, 0] = 70000.0
+            logits[:, 1] = 70001.0
+            return logits
+
+    adapter = OverflowAdapter()
+    empty_wavs = np.empty((0, CLIP_SAMPLES), dtype=np.float32)
+    empty_sched = pd.DataFrame(
+        columns=["clip_idx", "rel_path", "domain", "noise_id", "start_sample"]
+    )
+    with pytest.raises(ValueError, match="batch_size"):
+        _run_batched_inference(adapter, empty_wavs, batch_size=0)
+    assert _run_batched_inference(adapter, empty_wavs, batch_size=2).shape == (
+        0,
+        0,
+    )
+    with pytest.raises(ValueError, match="batch_size"):
+        evaluate_snr_grid(
+            adapter=adapter,
+            clean_waveforms=empty_wavs,
+            labels=np.empty(0, dtype=np.int64),
+            class_names=CLASSES_35,
+            noise_schedule_df=empty_sched,
+            noise_bank={},
+            batch_size=0,
+        )
+
+    empty_res = evaluate_snr_grid(
+        adapter=adapter,
+        clean_waveforms=empty_wavs,
+        labels=np.empty(0, dtype=np.int64),
+        class_names=CLASSES_35,
+        noise_schedule_df=empty_sched,
+        noise_bank={},
+        snr_levels=(10.0,),
+        batch_size=2,
+        output_dir=tmp_path / "empty_eval",
+    )
+    assert empty_res["num_samples"] == 0
+    assert empty_res["conditions"][0]["accuracy"] == 0.0
+
+    wavs = np.zeros((2, CLIP_SAMPLES), dtype=np.float32)
+    labels = np.array([1, 1], dtype=np.int64)
+    sched = pd.DataFrame(
+        [
+            {
+                "clip_idx": i,
+                "rel_path": f"w/{i}.wav",
+                "domain": "indomain",
+                "noise_id": "n0",
+                "start_sample": 0,
+            }
+            for i in range(2)
+        ]
+    )
+    noise_bank = {"n0": np.ones(CLIP_SAMPLES * 2, dtype=np.float32) * 0.01}
+    out_dir = tmp_path / "frac_eval"
+    res = evaluate_snr_grid(
+        adapter=adapter,
+        clean_waveforms=wavs,
+        labels=labels,
+        class_names=CLASSES_35,
+        noise_schedule_df=sched,
+        noise_bank=noise_bank,
+        snr_levels=(10.0, 10.5, -2.5, -5.0),
+        batch_size=2,
+        output_dir=out_dir,
+    )
+    cond_keys = [c["condition"] for c in res["conditions"]]
+    assert cond_keys == [
+        "clean",
+        "indomain_snr_10db",
+        "indomain_snr_10p5db",
+        "indomain_snr_m2p5db",
+        "indomain_snr_m5db",
+    ]
+    assert res["conditions"][0]["accuracy"] == pytest.approx(1.0)
+    clean_npz = np.load(out_dir / "preds_clean.npz")
+    assert clean_npz["logits"].dtype == np.float16
+    assert np.all(np.isfinite(clean_npz["logits"]))
+    assert np.all(clean_npz["y_pred"] == 1)
+    assert (out_dir / "preds_indomain_snr_10p5db.npz").is_file()
+    assert (out_dir / "preds_indomain_snr_m2p5db.npz").is_file()
