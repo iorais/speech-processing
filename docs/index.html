@@ -1856,9 +1856,9 @@
       function setActiveMainTab(tabName, persist = true) {
         const valid = mainTabs.some((b) => b.dataset.tab === tabName) ? tabName : 'overview';
         if (valid !== 'demo') {
+          if (typeof clearSnakePending === 'function') clearSnakePending();
           if (typeof stopSnakeMic === 'function') stopSnakeMic();
           if (typeof setSnakeRunning === 'function' && snakeRunning) {
-            clearSnakePending();
             setSnakeRunning(false);
           }
         }
@@ -3127,7 +3127,7 @@
               const start = t * hop;
               re.fill(0);
               im.fill(0);
-              for (let i = 0; i < winLen; i++) re[winPadLeft + i] = padded[start + i] * hann[i];
+              for (let i = 0; i < winLen; i++) re[winPadLeft + i] = padded[start + winPadLeft + i] * hann[i];
               fft(re, im, false);
               for (let k = 0; k < nBinsFFT; k++) pow[k] = re[k] * re[k] + im[k] * im[k];
               const rowOff = t * nMels;
@@ -3803,6 +3803,7 @@
       function setSnakeRunning(run) {
         if (run && snakeGameOver) resetSnake();
         snakeRunning = Boolean(run);
+        if (!snakeRunning) clearSnakePending();
         if (snakeTimer) {
           clearInterval(snakeTimer);
           snakeTimer = null;
@@ -3894,6 +3895,9 @@
 
         if (base.reason === 'silence' || base.rawLabel === 'silence') {
           return Object.assign({}, base, { command: null, rawLabel: 'silence', reason: 'silence' });
+        }
+        if (base.reason === 'error') {
+          return Object.assign({}, base, { command: null });
         }
 
         const labelNorm = String(base.rawLabel || base.command || '').toLowerCase().trim();
@@ -4093,6 +4097,10 @@
         registerFrontend(fe) {
           if (!fe || typeof fe.id !== 'string' || typeof fe.extract !== 'function') {
             throw new Error('FrontEndProvider requires { id, extract }');
+          }
+          const prefix = `${fe.id}:`;
+          for (const k of Array.from(templateCache.keys())) {
+            if (k.startsWith(prefix)) templateCache.delete(k);
           }
           frontendRegistry.set(fe.id, fe);
           syncDiUI();
@@ -4610,7 +4618,8 @@
           return;
         }
         if (e.key === ' ' || e.code === 'Space') {
-          if (activeEl && String(activeEl.tagName || '').toUpperCase() === 'BUTTON') return;
+          const activeTag = activeEl ? String(activeEl.tagName || '').toUpperCase() : '';
+          if (activeTag === 'BUTTON' || activeTag === 'SUMMARY') return;
           e.preventDefault();
           diApi.dispatchInput({ command: snakeRunning ? 'stop' : 'go', source: 'keyboard', bypassCooldown: true });
           return;
