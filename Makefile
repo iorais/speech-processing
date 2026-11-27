@@ -1,4 +1,4 @@
-.PHONY: setup download manifests benchmark-mps eda app test lint format
+.PHONY: setup download manifests benchmark-mps eda report app test lint format
 
 setup:
 	uv sync --extra app --dev
@@ -14,6 +14,9 @@ benchmark-mps:
 
 eda:
 	uv run python scripts/generate_eda.py
+
+report:
+	uv run --no-sync python scripts/build_report.py
 
 app:
 	uv run streamlit run apps/eda_app.py
