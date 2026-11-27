@@ -29,6 +29,10 @@
   3. Compact list of the branch's small tagged commits.
   4. Exact lint/test commands run and observed results.
   5. Key catches from the agent review plus open questions or trade-offs.
+  6. **Knowledge Transfer Block** (per Section 7): 2–4 core DSP/ML/architecture
+     "Spine Hotspots" (`file://` links separated from UI/test glue), 1–2
+     empirical anomalies or non-obvious catches, and 2–3 retrieval prompts with
+     answers **withheld** by default.
 - **Addressing review feedback:** Apply chat steers in focused follow-up
   commit(s), re-run checks and agent review, and summarize updates concisely in
   chat.
@@ -147,3 +151,25 @@ and verify every check:
   - `uv run ruff format --check src scripts apps tests`
   - `uv run ruff check src scripts apps tests`
   - `uv run pytest -v`
+
+---
+
+## 7. Knowledge Transfer & Anti-Offloading Guardrails
+
+- **Extraneous vs. Germane Load Boundary:** Agents own boilerplate, test
+  scaffolding, linting/build plumbing, and raw metric/plot extraction
+  (extraneous cognitive load). Agents **must not** silently author or overwrite
+  the human's scientific interpretations, causal claims, or presentation
+  takeaways in `docs/experiment_notes.md` or `docs/presentation_notes.md`
+  unless explicitly asked to critique or copy-edit a human-written draft.
+- **Human-First Sequencing ("No-Spoiler" Rule):** When the human is making a
+  pre-result prediction, self-explaining a mechanism/anomaly, tracing a tensor,
+  or running a Q&A drill, wait for the human's attempt before revealing answers;
+  respond with targeted Socratic feedback and confidence-calibration notes.
+- **Spine-First Review Briefs:** Separate core DSP/ML/architecture files
+  ("Spine Hotspots") from UI/test/glue boilerplate so human review focuses on
+  conceptual ownership and experimental rigor.
+- **On-Demand Study Skill:** Activate `.agents/skills/knowledge-transfer/SKILL.md`
+  (backed by `docs/knowledge_transfer.md`) for pre-result prediction gates,
+  15-minute spine walkthroughs, Feynman self-explanation checks, interleaved
+  Socratic defense drills, and spaced retrieval check-ins.
