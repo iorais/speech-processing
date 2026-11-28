@@ -26,6 +26,7 @@ from speech_kws.data.datasets import Balanced12ClassSampler, GSCWaveformDataset
 from speech_kws.data.manifests import assert_speaker_disjoint
 from speech_kws.data.noise import load_noise_bank
 from speech_kws.data.ram_cache import build_or_load_split_cache
+from speech_kws.eval.jsd import filterbank_jsd
 from speech_kws.models import ConformerKWS, LogMelFrontend, SincNetFrontend
 from speech_kws.models.spec_augment import build_spec_augment_from_config
 from speech_kws.utils.config import load_config
@@ -326,6 +327,44 @@ def _host_max_rss_mib() -> float:
     return raw / divisor
 
 
+def _sincnet_cutoff_grad_norm(frontend: SincNetFrontend) -> float:
+    """Compute unclipped L2 gradient norm across SincNet cutoff parameters."""
+    sq_sum = 0.0
+    for param in frontend.cutoff_parameters():
+        if param.grad is not None:
+            grad_norm = float(param.grad.detach().float().norm(2).item())
+            sq_sum += grad_norm * grad_norm
+    return float(sq_sum**0.5)
+
+
+def _sincnet_cutoff_snapshot(
+    frontend: SincNetFrontend,
+) -> dict[str, list[float]]:
+    """Return sorted-index bandpass cutoffs, centers, and bandwidths in Hz."""
+    with torch.no_grad():
+        f1_t, f2_t = frontend.get_cutoffs_hz()
+        f1 = f1_t.detach().cpu().numpy().astype(np.float64)
+        f2 = f2_t.detach().cpu().numpy().astype(np.float64)
+    centers = 0.5 * (f1 + f2)
+    bandwidths = f2 - f1
+    return {
+        "f1_hz": [float(v) for v in f1],
+        "f2_hz": [float(v) for v in f2],
+        "center_hz": [float(v) for v in centers],
+        "bandwidth_hz": [float(v) for v in bandwidths],
+    }
+
+
+def _serialize_jsd_summary(jsd_res: dict[str, Any]) -> dict[str, Any]:
+    """Convert ``filterbank_jsd`` output into JSON-serializable primitives."""
+    return {
+        "mean_jsd": float(jsd_res["mean_jsd"]),
+        "median_jsd": float(jsd_res["median_jsd"]),
+        "max_jsd": float(jsd_res["max_jsd"]),
+        "per_filter_jsd": [float(v) for v in jsd_res["per_filter_jsd"]],
+    }
+
+
 def _mps_memory_mib(device: torch.device) -> dict[str, float | None]:
     if (
         device.type != "mps"
@@ -567,6 +606,19 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     best_val_acc = -1.0
     best_epoch = 0
     history: list[dict[str, Any]] = []
+    sincnet_frontend = (
+        model.frontend if isinstance(model.frontend, SincNetFrontend) else None
+    )
+    sinc_init_cutoffs: dict[str, list[float]] | None = None
+    sinc_init_responses: np.ndarray | None = None
+    best_sinc_cutoffs: dict[str, list[float]] | None = None
+    best_sinc_jsd: dict[str, Any] | None = None
+    final_sinc_cutoffs: dict[str, list[float]] | None = None
+    final_sinc_jsd: dict[str, Any] | None = None
+    if sincnet_frontend is not None:
+        sinc_init_cutoffs = _sincnet_cutoff_snapshot(sincnet_frontend)
+        sinc_init_responses = sincnet_frontend.frequency_responses()
+
     total_train_wall_start = time.perf_counter()
 
     with metrics_path.open("w", encoding="utf-8") as metrics_fh:
@@ -585,6 +637,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             total_correct = 0
             total_items = 0
             steps = 0
+            cutoff_grad_sum = 0.0
 
             data_wait_start = time.perf_counter()
             for waveforms, targets in train_loader:
@@ -609,6 +662,10 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
                     )
 
                 loss.backward()
+                if sincnet_frontend is not None:
+                    cutoff_grad_sum += _sincnet_cutoff_grad_norm(
+                        sincnet_frontend
+                    )
                 torch.nn.utils.clip_grad_norm_(
                     model.parameters(), max_norm=float(args.grad_clip)
                 )
@@ -647,6 +704,29 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
                 best_val_acc = float(val_acc)
                 best_epoch = int(epoch)
 
+            sinc_row_extra: dict[str, float] = {}
+            if sincnet_frontend is not None and sinc_init_responses is not None:
+                epoch_jsd = _serialize_jsd_summary(
+                    filterbank_jsd(
+                        sinc_init_responses,
+                        sincnet_frontend.frequency_responses(),
+                    )
+                )
+                epoch_cutoffs = _sincnet_cutoff_snapshot(sincnet_frontend)
+                final_sinc_cutoffs = epoch_cutoffs
+                final_sinc_jsd = epoch_jsd
+                if is_best:
+                    best_sinc_cutoffs = epoch_cutoffs
+                    best_sinc_jsd = epoch_jsd
+                sinc_row_extra = {
+                    "sincnet_cutoff_grad_norm": float(
+                        cutoff_grad_sum / max(1, steps)
+                    ),
+                    "sincnet_jsd_mean": float(epoch_jsd["mean_jsd"]),
+                    "sincnet_jsd_median": float(epoch_jsd["median_jsd"]),
+                    "sincnet_jsd_max": float(epoch_jsd["max_jsd"]),
+                }
+
             ckpt_payload: dict[str, Any] = {
                 "epoch": int(epoch),
                 "model_state_dict": model.state_dict(),
@@ -681,6 +761,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
                 "mps_current_allocated_mib": mps_mem["current_allocated_mib"],
                 "mps_driver_allocated_mib": mps_mem["driver_allocated_mib"],
                 "mps_recommended_max_mib": mps_mem["recommended_max_mib"],
+                **sinc_row_extra,
             }
             history.append(row)
             metrics_fh.write(json.dumps(row) + "\n")
@@ -695,6 +776,41 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     median_clips_per_sec = float(
         np.median([r["clips_per_sec"] for r in history])
     )
+
+    sinc_summary_extra: dict[str, Any] = {}
+    if (
+        sincnet_frontend is not None
+        and sinc_init_cutoffs is not None
+        and best_sinc_cutoffs is not None
+        and best_sinc_jsd is not None
+        and final_sinc_cutoffs is not None
+        and final_sinc_jsd is not None
+    ):
+        filters_path = run_dir / "sincnet_filters.json"
+        filters_payload: dict[str, Any] = {
+            "init_mode": str(sincnet_frontend.init_mode),
+            "n_filters": int(sincnet_frontend.n_filters),
+            "kernel_size": int(sincnet_frontend.kernel_size),
+            "sample_rate": int(sincnet_frontend.sample_rate),
+            "f_min": float(sincnet_frontend.f_min),
+            "f_max": float(sincnet_frontend.f_max),
+            "min_bw": float(sincnet_frontend.min_bw),
+            "best_epoch": int(best_epoch),
+            "init": sinc_init_cutoffs,
+            "best": best_sinc_cutoffs,
+            "final": final_sinc_cutoffs,
+            "best_jsd": best_sinc_jsd,
+            "final_jsd": final_sinc_jsd,
+        }
+        with filters_path.open("w", encoding="utf-8") as fh:
+            json.dump(filters_payload, fh, indent=2)
+        sinc_summary_extra = {
+            "sincnet_init_mode": str(sincnet_frontend.init_mode),
+            "sincnet_best_jsd_mean": float(best_sinc_jsd["mean_jsd"]),
+            "sincnet_best_jsd_median": float(best_sinc_jsd["median_jsd"]),
+            "sincnet_final_jsd_mean": float(final_sinc_jsd["mean_jsd"]),
+            "sincnet_filters_path": str(filters_path),
+        }
 
     summary: dict[str, Any] = {
         "experiment": str(cfg["experiment"]["name"]),
@@ -718,6 +834,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         "best_checkpoint_path": str(best_ckpt_path),
         "last_checkpoint_path": str(last_ckpt_path),
         "run_dir": str(run_dir),
+        **sinc_summary_extra,
     }
     with (run_dir / "train_summary.json").open("w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2)

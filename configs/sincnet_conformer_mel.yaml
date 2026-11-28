@@ -16,4 +16,12 @@ model:
     hop_length: 160
     init_mode: mel
     cutoff_weight_decay: 0.0
-  amp: false
+  amp: true
+
+spec_augment:
+  enabled: true
+  time_mask_param: 20
+  num_time_masks: 2
+  freq_mask_param: 12
+  num_freq_masks: 2
+  iid_masks: true
