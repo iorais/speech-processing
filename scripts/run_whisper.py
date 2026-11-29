@@ -25,9 +25,9 @@ from speech_kws.data.constants import CLASSES_35, CLIP_SAMPLES
 from speech_kws.data.datasets import INT16_SCALE
 from speech_kws.data.manifests import assert_speaker_disjoint
 from speech_kws.data.noise import (
+    extract_noise_slice,
     load_noise_bank,
     mix_at_snr,
-    sample_noise_slice,
 )
 from speech_kws.data.ram_cache import build_or_load_split_cache
 from speech_kws.eval.metrics import benchmark_latency
@@ -216,12 +216,12 @@ def _train_linear_head(
 
 def _build_noisy_test_waveforms(
     clean_wavs: np.ndarray,
+    clip_indices: np.ndarray,
     condition: str,
+    noise_schedule_df: pd.DataFrame,
     noise_bank: dict[str, np.ndarray],
-    noise_manifest: dict[str, Any],
-    seed: int = 42,
 ) -> np.ndarray:
-    """Create deterministically mixed test waveforms for a named condition."""
+    """Mix test waveforms using the canonical deterministic noise schedule."""
     if condition == "clean":
         return clean_wavs
     parts = condition.split("_snr_")
@@ -229,25 +229,18 @@ def _build_noisy_test_waveforms(
     snr_str = parts[1].replace("db", "")
     snr_db = -float(snr_str[1:]) if snr_str.startswith("m") else float(snr_str)
 
-    if domain_key == "indomain":
-        noise_ids = [
-            str(e["noise_id"])
-            for e in noise_manifest["entries"]
-            if e.get("partition") == "test" and e.get("domain") == "gsc_test"
-        ]
-    else:
-        noise_ids = [
-            str(e["noise_id"])
-            for e in noise_manifest["entries"]
-            if e.get("partition") == "test" and e.get("domain") == "ood_demand"
-        ]
-
-    rng = np.random.default_rng(seed + abs(hash(condition)) % 100000)
+    dom_df = noise_schedule_df[
+        noise_schedule_df["domain"] == domain_key
+    ].set_index("clip_idx")
     mixed = np.empty_like(clean_wavs, dtype=np.float32)
-    for idx in range(clean_wavs.shape[0]):
-        nid = noise_ids[int(rng.integers(0, len(noise_ids)))]
-        noise_slice = sample_noise_slice(noise_bank[nid], CLIP_SAMPLES, rng=rng)
-        mixed[idx] = mix_at_snr(clean_wavs[idx], noise_slice, snr_db=snr_db)
+    for out_i, clip_idx in enumerate(clip_indices):
+        row = dom_df.loc[int(clip_idx)]
+        noise_slice = extract_noise_slice(
+            noise_bank[str(row["noise_id"])],
+            int(row["start_sample"]),
+            CLIP_SAMPLES,
+        )
+        mixed[out_i] = mix_at_snr(clean_wavs[out_i], noise_slice, snr_db=snr_db)
     return mixed
 
 
@@ -282,6 +275,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     ) as fh:
         noise_manifest = json.load(fh)
     noise_bank = load_noise_bank(noise_manifest, data_root=data_root)
+    noise_schedule_df = pd.read_csv(manifests_dir / "eval_noise_schedule.csv")
 
     model_id = str(cfg["model"]["model_id"])
     active_frames = int(cfg["model"]["active_frames"])
@@ -388,23 +382,25 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             name="whisper_tiny_linear",
             batch_size=64,
         )
+        test_clean_f32 = test_int16.astype(np.float32) / INT16_SCALE
+        test_labels = test_df["label_35"].to_numpy(dtype=np.int64)
         eval_summary = evaluate_snr_grid(
-            model=adapter,
-            test_df=test_df,
-            test_waveforms_int16=test_int16,
+            adapter=adapter,
+            clean_waveforms=test_clean_f32,
+            labels=test_labels,
+            class_names=CLASSES_35,
+            noise_schedule_df=noise_schedule_df,
             noise_bank=noise_bank,
-            noise_manifest=noise_manifest,
             snr_levels=eval_cfg["eval"]["snr_levels_db"],
-            output_dir=run_dir / "eval",
             batch_size=64,
-            seed=int(eval_cfg["eval"]["seed"]),
+            output_dir=run_dir / "eval",
         )
+        sample_clip = test_clean_f32[:1]
         latency_b1 = benchmark_latency(
-            adapter,
-            batch_size=1,
+            lambda: adapter.predict_logits(sample_clip),
             warmup=3,
-            iters=15,
-            seed=seed,
+            trials=15,
+            sync_mps=(device.type == "mps"),
         )
         eval_summary["latency_b1_ms"] = latency_b1
         with (run_dir / "eval" / "eval_summary.json").open(
@@ -438,7 +434,11 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         zs_results: dict[str, Any] = {}
         for cond in args.zero_shot_conditions:
             cond_wavs = _build_noisy_test_waveforms(
-                clean_wavs, cond, noise_bank, noise_manifest, seed=seed
+                clean_wavs,
+                sub_idx,
+                cond,
+                noise_schedule_df,
+                noise_bank,
             )
             t_cond = time.perf_counter()
             out = evaluate_whisper_zero_shot(
