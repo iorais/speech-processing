@@ -119,7 +119,7 @@ def _get_or_extract_embeddings(
         if arr.shape[0] == waveforms_int16.shape[0]:
             return arr.astype(np.float32, copy=False)
 
-    wavs_f32 = waveforms_int16.astype(np.float32) / INT16_SCALE
+    wavs_f32 = waveforms_int16.astype(np.float32) * INT16_SCALE
     embs = extract_whisper_active_embeddings(
         wavs_f32,
         processor=processor,
@@ -382,7 +382,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             name="whisper_tiny_linear",
             batch_size=64,
         )
-        test_clean_f32 = test_int16.astype(np.float32) / INT16_SCALE
+        test_clean_f32 = test_int16.astype(np.float32) * INT16_SCALE
         test_labels = test_df["label_35"].to_numpy(dtype=np.int64)
         eval_summary = evaluate_snr_grid(
             adapter=adapter,
@@ -428,7 +428,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         else:
             sub_idx = np.arange(n_test, dtype=np.int64)
 
-        clean_wavs = test_int16[sub_idx].astype(np.float32) / INT16_SCALE
+        clean_wavs = test_int16[sub_idx].astype(np.float32) * INT16_SCALE
         targets = test_df.iloc[sub_idx]["label_35"].to_numpy(dtype=np.int64)
 
         zs_results: dict[str, Any] = {}
