@@ -212,7 +212,7 @@
           <span class="pill">Speech Processing · Ad-Hoc Report</span>
           <a class="pill" href="index.html">← Project Hub</a>
           <a class="pill" href="knowledge_transfer.md">Knowledge Transfer</a>
-          <span class="pill mono">doc/adhoc-report @ ab34371</span>
+          <span class="pill mono">doc/all-models-plots-report @ 4f2619b</span>
         </div>
         <button id="btn-theme-toggle" type="button"
                 class="pill pill-btn no-print">
@@ -336,12 +336,12 @@
 
   <script id="report-data" type="application/json">{
   "meta": {
-    "generated_at": "2026-11-27T03:42:51Z",
-    "git_branch": "doc/adhoc-report",
-    "git_head": "ab34371",
-    "total_commits": 40,
-    "models_evaluated_count": 2,
-    "phase1_pct": 47.1,
+    "generated_at": "2026-11-30T01:15:13Z",
+    "git_branch": "doc/all-models-plots-report",
+    "git_head": "4f2619b",
+    "total_commits": 47,
+    "models_evaluated_count": 5,
+    "phase1_pct": 76.5,
     "include_local_notes": false,
     "snr_order": [
       "clean",
@@ -467,6 +467,99 @@
       "b256_median_ms": 12.29,
       "peak_rss_mib": 3652.7,
       "mps_driver_mib": 3228.3
+    },
+    "sincnet_linear": {
+      "model_key": "sincnet_linear",
+      "display_name": "SincNet-Linear + Conformer (Ablation)",
+      "run_id": "sincnet_conformer_linear_s42_20261129_043152",
+      "run_dir": "runs/sincnet_conformer_linear_s42_20261129_043152",
+      "device": "mps",
+      "val_acc_pct": 92.61,
+      "clean_acc_pct": 91.02,
+      "clean_macro_f1": 0.9052,
+      "snr_acc_pct": {
+        "clean": 91.02,
+        "indomain_snr_20db": 85.6,
+        "indomain_snr_10db": 80.34,
+        "indomain_snr_5db": 77.0,
+        "indomain_snr_0db": 71.71,
+        "indomain_snr_m5db": 61.74,
+        "ood_snr_20db": 84.57,
+        "ood_snr_10db": 73.61,
+        "ood_snr_5db": 66.83,
+        "ood_snr_0db": 59.58,
+        "ood_snr_m5db": 52.44
+      },
+      "tree_to_three_clean_pct": 8.81,
+      "tree_to_three_0db_pct": 19.17,
+      "train_wall_sec": 19292.64,
+      "eval_wall_sec": 63.7,
+      "b1_median_ms": 2.81,
+      "b256_median_ms": 116.25,
+      "peak_rss_mib": 3733.5,
+      "mps_driver_mib": 9844.3
+    },
+    "sincnet_mel": {
+      "model_key": "sincnet_mel",
+      "display_name": "SincNet-Mel + Conformer (Model 3)",
+      "run_id": "sincnet_conformer_mel_s42_20261128_114758",
+      "run_dir": "runs/sincnet_conformer_mel_s42_20261128_114758",
+      "device": "mps",
+      "val_acc_pct": 93.42,
+      "clean_acc_pct": 92.31,
+      "clean_macro_f1": 0.9192,
+      "snr_acc_pct": {
+        "clean": 92.31,
+        "indomain_snr_20db": 87.92,
+        "indomain_snr_10db": 83.59,
+        "indomain_snr_5db": 79.97,
+        "indomain_snr_0db": 74.28,
+        "indomain_snr_m5db": 64.43,
+        "ood_snr_20db": 88.95,
+        "ood_snr_10db": 82.22,
+        "ood_snr_5db": 77.16,
+        "ood_snr_0db": 70.85,
+        "ood_snr_m5db": 61.05
+      },
+      "tree_to_three_clean_pct": 8.29,
+      "tree_to_three_0db_pct": 23.32,
+      "train_wall_sec": 19138.65,
+      "eval_wall_sec": 61.57,
+      "b1_median_ms": 2.82,
+      "b256_median_ms": 115.62,
+      "peak_rss_mib": 3693.7,
+      "mps_driver_mib": 9844.3
+    },
+    "whisper_tiny": {
+      "model_key": "whisper_tiny",
+      "display_name": "Whisper-tiny (Model 4)",
+      "run_id": "whisper_tiny_s42_20261129_224136",
+      "run_dir": "runs/whisper_tiny_s42_20261129_224136",
+      "device": "unknown",
+      "val_acc_pct": null,
+      "clean_acc_pct": 97.08,
+      "clean_macro_f1": 0.9664,
+      "snr_acc_pct": {
+        "clean": 97.08,
+        "indomain_snr_20db": 95.61,
+        "indomain_snr_10db": 92.28,
+        "indomain_snr_5db": 88.13,
+        "indomain_snr_0db": 80.59,
+        "indomain_snr_m5db": 64.47,
+        "ood_snr_20db": 96.49,
+        "ood_snr_10db": 94.87,
+        "ood_snr_5db": 92.35,
+        "ood_snr_0db": 86.04,
+        "ood_snr_m5db": 73.07
+      },
+      "tree_to_three_clean_pct": 8.29,
+      "tree_to_three_0db_pct": 24.35,
+      "train_wall_sec": 0.0,
+      "eval_wall_sec": 0.0,
+      "b1_median_ms": null,
+      "b256_median_ms": null,
+      "peak_rss_mib": 0.0,
+      "mps_driver_mib": null
     }
   },
   "raw_minimal_pairs": {
@@ -1837,6 +1930,2058 @@
           "b_as_a_rate": 0.010810810810810811
         }
       }
+    },
+    "sincnet_linear": {
+      "clean": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.844559585492228,
+          "acc_b": 0.891358024691358,
+          "a_as_b_count": 17,
+          "a_as_b_rate": 0.08808290155440414,
+          "b_as_a_count": 27,
+          "b_as_a_rate": 0.06666666666666667
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.9234567901234568,
+          "acc_b": 0.8880597014925373,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.007407407407407408,
+          "b_as_a_count": 13,
+          "b_as_a_rate": 0.03233830845771144
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.8813131313131313,
+          "acc_b": 0.8557213930348259,
+          "a_as_b_count": 14,
+          "a_as_b_rate": 0.03535353535353535,
+          "b_as_a_count": 9,
+          "b_as_a_rate": 0.022388059701492536
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.8625,
+          "acc_b": 0.9325842696629213,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 2,
+          "b_as_a_rate": 0.0044943820224719105
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.8599033816425121,
+          "acc_b": 0.8756756756756757,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.004830917874396135,
+          "b_as_a_count": 4,
+          "b_as_a_rate": 0.021621621621621623
+        }
+      },
+      "indomain_snr_20db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8031088082901554,
+          "acc_b": 0.8839506172839506,
+          "a_as_b_count": 28,
+          "a_as_b_rate": 0.14507772020725387,
+          "b_as_a_count": 27,
+          "b_as_a_rate": 0.06666666666666667
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.8716049382716049,
+          "acc_b": 0.7786069651741293,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.007407407407407408,
+          "b_as_a_count": 16,
+          "b_as_a_rate": 0.03980099502487562
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.8383838383838383,
+          "acc_b": 0.7736318407960199,
+          "a_as_b_count": 16,
+          "a_as_b_rate": 0.04040404040404041,
+          "b_as_a_count": 9,
+          "b_as_a_rate": 0.022388059701492536
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.7875,
+          "acc_b": 0.8966292134831461,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.005,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0022471910112359553
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.748792270531401,
+          "acc_b": 0.7297297297297297,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.014492753623188406,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.005405405405405406
+        }
+      },
+      "indomain_snr_10db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.7927461139896373,
+          "acc_b": 0.8716049382716049,
+          "a_as_b_count": 23,
+          "a_as_b_rate": 0.11917098445595854,
+          "b_as_a_count": 30,
+          "b_as_a_rate": 0.07407407407407407
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.7925925925925926,
+          "acc_b": 0.6965174129353234,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.007407407407407408,
+          "b_as_a_count": 19,
+          "b_as_a_rate": 0.0472636815920398
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.7828282828282829,
+          "acc_b": 0.746268656716418,
+          "a_as_b_count": 16,
+          "a_as_b_rate": 0.04040404040404041,
+          "b_as_a_count": 3,
+          "b_as_a_rate": 0.007462686567164179
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.725,
+          "acc_b": 0.8112359550561797,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.005,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.6859903381642513,
+          "acc_b": 0.6918918918918919,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.014492753623188406,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.005405405405405406
+        }
+      },
+      "indomain_snr_5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.7512953367875648,
+          "acc_b": 0.8419753086419753,
+          "a_as_b_count": 30,
+          "a_as_b_rate": 0.15544041450777202,
+          "b_as_a_count": 35,
+          "b_as_a_rate": 0.08641975308641975
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.7358024691358025,
+          "acc_b": 0.6592039800995025,
+          "a_as_b_count": 5,
+          "a_as_b_rate": 0.012345679012345678,
+          "b_as_a_count": 16,
+          "b_as_a_rate": 0.03980099502487562
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.7474747474747475,
+          "acc_b": 0.7114427860696517,
+          "a_as_b_count": 27,
+          "a_as_b_rate": 0.06818181818181818,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0024875621890547263
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.71,
+          "acc_b": 0.7640449438202247,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.005,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0022471910112359553
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.6521739130434783,
+          "acc_b": 0.6594594594594595,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.00966183574879227,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "indomain_snr_0db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.6994818652849741,
+          "acc_b": 0.7851851851851852,
+          "a_as_b_count": 37,
+          "a_as_b_rate": 0.19170984455958548,
+          "b_as_a_count": 40,
+          "b_as_a_rate": 0.09876543209876543
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.6617283950617284,
+          "acc_b": 0.6094527363184079,
+          "a_as_b_count": 10,
+          "a_as_b_rate": 0.024691358024691357,
+          "b_as_a_count": 11,
+          "b_as_a_rate": 0.02736318407960199
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.7146464646464646,
+          "acc_b": 0.6915422885572139,
+          "a_as_b_count": 34,
+          "a_as_b_rate": 0.08585858585858586,
+          "b_as_a_count": 3,
+          "b_as_a_rate": 0.007462686567164179
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.665,
+          "acc_b": 0.7056179775280899,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 2,
+          "b_as_a_rate": 0.0044943820224719105
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.5700483091787439,
+          "acc_b": 0.6108108108108108,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.014492753623188406,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "indomain_snr_m5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.6062176165803109,
+          "acc_b": 0.6567901234567901,
+          "a_as_b_count": 44,
+          "a_as_b_rate": 0.22797927461139897,
+          "b_as_a_count": 40,
+          "b_as_a_rate": 0.09876543209876543
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.49135802469135803,
+          "acc_b": 0.5099502487562189,
+          "a_as_b_count": 20,
+          "a_as_b_rate": 0.04938271604938271,
+          "b_as_a_count": 16,
+          "b_as_a_rate": 0.03980099502487562
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.5909090909090909,
+          "acc_b": 0.6492537313432836,
+          "a_as_b_count": 51,
+          "a_as_b_rate": 0.12878787878787878,
+          "b_as_a_count": 6,
+          "b_as_a_rate": 0.014925373134328358
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.595,
+          "acc_b": 0.6067415730337079,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 5,
+          "b_as_a_rate": 0.011235955056179775
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.4782608695652174,
+          "acc_b": 0.5081081081081081,
+          "a_as_b_count": 4,
+          "a_as_b_rate": 0.01932367149758454,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.005405405405405406
+        }
+      },
+      "ood_snr_20db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8601036269430051,
+          "acc_b": 0.7580246913580246,
+          "a_as_b_count": 12,
+          "a_as_b_rate": 0.06217616580310881,
+          "b_as_a_count": 58,
+          "b_as_a_rate": 0.14320987654320988
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.8444444444444444,
+          "acc_b": 0.8009950248756219,
+          "a_as_b_count": 8,
+          "a_as_b_rate": 0.019753086419753086,
+          "b_as_a_count": 16,
+          "b_as_a_rate": 0.03980099502487562
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.75,
+          "acc_b": 0.8208955223880597,
+          "a_as_b_count": 39,
+          "a_as_b_rate": 0.09848484848484848,
+          "b_as_a_count": 9,
+          "b_as_a_rate": 0.022388059701492536
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.79,
+          "acc_b": 0.8606741573033708,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.7439613526570048,
+          "acc_b": 0.7027027027027027,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.005405405405405406
+        }
+      },
+      "ood_snr_10db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.844559585492228,
+          "acc_b": 0.6320987654320988,
+          "a_as_b_count": 11,
+          "a_as_b_rate": 0.05699481865284974,
+          "b_as_a_count": 77,
+          "b_as_a_rate": 0.19012345679012346
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.7086419753086419,
+          "acc_b": 0.654228855721393,
+          "a_as_b_count": 17,
+          "a_as_b_rate": 0.04197530864197531,
+          "b_as_a_count": 20,
+          "b_as_a_rate": 0.04975124378109453
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.6388888888888888,
+          "acc_b": 0.6965174129353234,
+          "a_as_b_count": 40,
+          "a_as_b_rate": 0.10101010101010101,
+          "b_as_a_count": 5,
+          "b_as_a_rate": 0.012437810945273632
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.7025,
+          "acc_b": 0.7662921348314606,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.5410628019323671,
+          "acc_b": 0.43243243243243246,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.014492753623188406,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.005405405405405406
+        }
+      },
+      "ood_snr_5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.7823834196891192,
+          "acc_b": 0.5481481481481482,
+          "a_as_b_count": 16,
+          "a_as_b_rate": 0.08290155440414508,
+          "b_as_a_count": 90,
+          "b_as_a_rate": 0.2222222222222222
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.6345679012345679,
+          "acc_b": 0.5497512437810945,
+          "a_as_b_count": 14,
+          "a_as_b_rate": 0.0345679012345679,
+          "b_as_a_count": 26,
+          "b_as_a_rate": 0.06467661691542288
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.5378787878787878,
+          "acc_b": 0.6169154228855721,
+          "a_as_b_count": 46,
+          "a_as_b_rate": 0.11616161616161616,
+          "b_as_a_count": 8,
+          "b_as_a_rate": 0.01990049751243781
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.67,
+          "acc_b": 0.698876404494382,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0022471910112359553
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.41545893719806765,
+          "acc_b": 0.35135135135135137,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.004830917874396135,
+          "b_as_a_count": 2,
+          "b_as_a_rate": 0.010810810810810811
+        }
+      },
+      "ood_snr_0db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.7253886010362695,
+          "acc_b": 0.508641975308642,
+          "a_as_b_count": 21,
+          "a_as_b_rate": 0.10880829015544041,
+          "b_as_a_count": 91,
+          "b_as_a_rate": 0.22469135802469137
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.5506172839506173,
+          "acc_b": 0.4925373134328358,
+          "a_as_b_count": 13,
+          "a_as_b_rate": 0.03209876543209877,
+          "b_as_a_count": 28,
+          "b_as_a_rate": 0.06965174129353234
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.4671717171717172,
+          "acc_b": 0.5373134328358209,
+          "a_as_b_count": 46,
+          "a_as_b_rate": 0.11616161616161616,
+          "b_as_a_count": 11,
+          "b_as_a_rate": 0.02736318407960199
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.615,
+          "acc_b": 0.6202247191011236,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0022471910112359553
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.3188405797101449,
+          "acc_b": 0.2918918918918919,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.014492753623188406,
+          "b_as_a_count": 2,
+          "b_as_a_rate": 0.010810810810810811
+        }
+      },
+      "ood_snr_m5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.6787564766839378,
+          "acc_b": 0.5037037037037037,
+          "a_as_b_count": 27,
+          "a_as_b_rate": 0.13989637305699482,
+          "b_as_a_count": 63,
+          "b_as_a_rate": 0.15555555555555556
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.43950617283950616,
+          "acc_b": 0.42039800995024873,
+          "a_as_b_count": 19,
+          "a_as_b_rate": 0.04691358024691358,
+          "b_as_a_count": 25,
+          "b_as_a_rate": 0.06218905472636816
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.38636363636363635,
+          "acc_b": 0.49502487562189057,
+          "a_as_b_count": 49,
+          "a_as_b_rate": 0.12373737373737374,
+          "b_as_a_count": 9,
+          "b_as_a_rate": 0.022388059701492536
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.54,
+          "acc_b": 0.5887640449438202,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 6,
+          "b_as_a_rate": 0.01348314606741573
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.2463768115942029,
+          "acc_b": 0.3027027027027027,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.00966183574879227,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.005405405405405406
+        }
+      }
+    },
+    "sincnet_mel": {
+      "clean": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8601036269430051,
+          "acc_b": 0.908641975308642,
+          "a_as_b_count": 16,
+          "a_as_b_rate": 0.08290155440414508,
+          "b_as_a_count": 27,
+          "b_as_a_rate": 0.06666666666666667
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.9358024691358025,
+          "acc_b": 0.9328358208955224,
+          "a_as_b_count": 5,
+          "a_as_b_rate": 0.012345679012345678,
+          "b_as_a_count": 8,
+          "b_as_a_rate": 0.01990049751243781
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.8611111111111112,
+          "acc_b": 0.8756218905472637,
+          "a_as_b_count": 13,
+          "a_as_b_rate": 0.03282828282828283,
+          "b_as_a_count": 10,
+          "b_as_a_rate": 0.024875621890547265
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.855,
+          "acc_b": 0.9303370786516854,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0022471910112359553
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.8454106280193237,
+          "acc_b": 0.9135135135135135,
+          "a_as_b_count": 7,
+          "a_as_b_rate": 0.033816425120772944,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "indomain_snr_20db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8393782383419689,
+          "acc_b": 0.9160493827160494,
+          "a_as_b_count": 15,
+          "a_as_b_rate": 0.07772020725388601,
+          "b_as_a_count": 19,
+          "b_as_a_rate": 0.04691358024691358
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.9111111111111111,
+          "acc_b": 0.8532338308457711,
+          "a_as_b_count": 7,
+          "a_as_b_rate": 0.01728395061728395,
+          "b_as_a_count": 15,
+          "b_as_a_rate": 0.03731343283582089
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.8459595959595959,
+          "acc_b": 0.8208955223880597,
+          "a_as_b_count": 12,
+          "a_as_b_rate": 0.030303030303030304,
+          "b_as_a_count": 10,
+          "b_as_a_rate": 0.024875621890547265
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.75,
+          "acc_b": 0.8561797752808988,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0022471910112359553
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.7681159420289855,
+          "acc_b": 0.8108108108108109,
+          "a_as_b_count": 7,
+          "a_as_b_rate": 0.033816425120772944,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "indomain_snr_10db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.7927461139896373,
+          "acc_b": 0.9209876543209876,
+          "a_as_b_count": 26,
+          "a_as_b_rate": 0.13471502590673576,
+          "b_as_a_count": 16,
+          "b_as_a_rate": 0.03950617283950617
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.8790123456790123,
+          "acc_b": 0.7885572139303483,
+          "a_as_b_count": 5,
+          "a_as_b_rate": 0.012345679012345678,
+          "b_as_a_count": 19,
+          "b_as_a_rate": 0.0472636815920398
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.8308080808080808,
+          "acc_b": 0.7885572139303483,
+          "a_as_b_count": 13,
+          "a_as_b_rate": 0.03282828282828283,
+          "b_as_a_count": 5,
+          "b_as_a_rate": 0.012437810945273632
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.69,
+          "acc_b": 0.7910112359550562,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 3,
+          "b_as_a_rate": 0.006741573033707865
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.7004830917874396,
+          "acc_b": 0.7675675675675676,
+          "a_as_b_count": 9,
+          "a_as_b_rate": 0.043478260869565216,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "indomain_snr_5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.7305699481865285,
+          "acc_b": 0.8740740740740741,
+          "a_as_b_count": 36,
+          "a_as_b_rate": 0.18652849740932642,
+          "b_as_a_count": 14,
+          "b_as_a_rate": 0.0345679012345679
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.8444444444444444,
+          "acc_b": 0.7437810945273632,
+          "a_as_b_count": 10,
+          "a_as_b_rate": 0.024691358024691357,
+          "b_as_a_count": 17,
+          "b_as_a_rate": 0.04228855721393035
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.8055555555555556,
+          "acc_b": 0.7512437810945274,
+          "a_as_b_count": 17,
+          "a_as_b_rate": 0.04292929292929293,
+          "b_as_a_count": 6,
+          "b_as_a_rate": 0.014925373134328358
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.6525,
+          "acc_b": 0.7730337078651686,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 2,
+          "b_as_a_rate": 0.0044943820224719105
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.6570048309178744,
+          "acc_b": 0.7135135135135136,
+          "a_as_b_count": 6,
+          "a_as_b_rate": 0.028985507246376812,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "indomain_snr_0db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.6632124352331606,
+          "acc_b": 0.8592592592592593,
+          "a_as_b_count": 45,
+          "a_as_b_rate": 0.23316062176165803,
+          "b_as_a_count": 10,
+          "b_as_a_rate": 0.024691358024691357
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.7901234567901234,
+          "acc_b": 0.6567164179104478,
+          "a_as_b_count": 11,
+          "a_as_b_rate": 0.027160493827160494,
+          "b_as_a_count": 14,
+          "b_as_a_rate": 0.03482587064676617
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.7297979797979798,
+          "acc_b": 0.7089552238805971,
+          "a_as_b_count": 23,
+          "a_as_b_rate": 0.05808080808080808,
+          "b_as_a_count": 10,
+          "b_as_a_rate": 0.024875621890547265
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.6025,
+          "acc_b": 0.7415730337078652,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.005,
+          "b_as_a_count": 5,
+          "b_as_a_rate": 0.011235955056179775
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.5845410628019324,
+          "acc_b": 0.6486486486486487,
+          "a_as_b_count": 6,
+          "a_as_b_rate": 0.028985507246376812,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "indomain_snr_m5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.49222797927461137,
+          "acc_b": 0.7209876543209877,
+          "a_as_b_count": 63,
+          "a_as_b_rate": 0.32642487046632124,
+          "b_as_a_count": 10,
+          "b_as_a_rate": 0.024691358024691357
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.6419753086419753,
+          "acc_b": 0.5522388059701493,
+          "a_as_b_count": 18,
+          "a_as_b_rate": 0.044444444444444446,
+          "b_as_a_count": 19,
+          "b_as_a_rate": 0.0472636815920398
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.6439393939393939,
+          "acc_b": 0.6616915422885572,
+          "a_as_b_count": 37,
+          "a_as_b_rate": 0.09343434343434344,
+          "b_as_a_count": 13,
+          "b_as_a_rate": 0.03233830845771144
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.5025,
+          "acc_b": 0.6269662921348315,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.0075,
+          "b_as_a_count": 6,
+          "b_as_a_rate": 0.01348314606741573
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.5120772946859904,
+          "acc_b": 0.5621621621621622,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.00966183574879227,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.005405405405405406
+        }
+      },
+      "ood_snr_20db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8601036269430051,
+          "acc_b": 0.8839506172839506,
+          "a_as_b_count": 15,
+          "a_as_b_rate": 0.07772020725388601,
+          "b_as_a_count": 29,
+          "b_as_a_rate": 0.07160493827160494
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.9037037037037037,
+          "acc_b": 0.8980099502487562,
+          "a_as_b_count": 8,
+          "a_as_b_rate": 0.019753086419753086,
+          "b_as_a_count": 7,
+          "b_as_a_rate": 0.017412935323383085
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.8181818181818182,
+          "acc_b": 0.8855721393034826,
+          "a_as_b_count": 32,
+          "a_as_b_rate": 0.08080808080808081,
+          "b_as_a_count": 3,
+          "b_as_a_rate": 0.007462686567164179
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.7425,
+          "acc_b": 0.8584269662921349,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0022471910112359553
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.7874396135265701,
+          "acc_b": 0.8594594594594595,
+          "a_as_b_count": 9,
+          "a_as_b_rate": 0.043478260869565216,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.005405405405405406
+        }
+      },
+      "ood_snr_10db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8341968911917098,
+          "acc_b": 0.8345679012345679,
+          "a_as_b_count": 15,
+          "a_as_b_rate": 0.07772020725388601,
+          "b_as_a_count": 32,
+          "b_as_a_rate": 0.07901234567901234
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.8518518518518519,
+          "acc_b": 0.8432835820895522,
+          "a_as_b_count": 14,
+          "a_as_b_rate": 0.0345679012345679,
+          "b_as_a_count": 10,
+          "b_as_a_rate": 0.024875621890547265
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.7323232323232324,
+          "acc_b": 0.8159203980099502,
+          "a_as_b_count": 51,
+          "a_as_b_rate": 0.12878787878787878,
+          "b_as_a_count": 6,
+          "b_as_a_rate": 0.014925373134328358
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.59,
+          "acc_b": 0.7797752808988764,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0022471910112359553
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.7101449275362319,
+          "acc_b": 0.7027027027027027,
+          "a_as_b_count": 11,
+          "a_as_b_rate": 0.05314009661835749,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "ood_snr_5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8186528497409327,
+          "acc_b": 0.7950617283950617,
+          "a_as_b_count": 19,
+          "a_as_b_rate": 0.09844559585492228,
+          "b_as_a_count": 31,
+          "b_as_a_rate": 0.07654320987654321
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.8074074074074075,
+          "acc_b": 0.7910447761194029,
+          "a_as_b_count": 15,
+          "a_as_b_rate": 0.037037037037037035,
+          "b_as_a_count": 12,
+          "b_as_a_rate": 0.029850746268656716
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.6818181818181818,
+          "acc_b": 0.763681592039801,
+          "a_as_b_count": 56,
+          "a_as_b_rate": 0.1414141414141414,
+          "b_as_a_count": 3,
+          "b_as_a_rate": 0.007462686567164179
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.5275,
+          "acc_b": 0.7235955056179775,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.6086956521739131,
+          "acc_b": 0.6108108108108108,
+          "a_as_b_count": 7,
+          "a_as_b_rate": 0.033816425120772944,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "ood_snr_0db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.7564766839378239,
+          "acc_b": 0.7308641975308642,
+          "a_as_b_count": 28,
+          "a_as_b_rate": 0.14507772020725387,
+          "b_as_a_count": 26,
+          "b_as_a_rate": 0.06419753086419754
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.7382716049382716,
+          "acc_b": 0.7064676616915423,
+          "a_as_b_count": 18,
+          "a_as_b_rate": 0.044444444444444446,
+          "b_as_a_count": 23,
+          "b_as_a_rate": 0.05721393034825871
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.6414141414141414,
+          "acc_b": 0.746268656716418,
+          "a_as_b_count": 63,
+          "a_as_b_rate": 0.1590909090909091,
+          "b_as_a_count": 8,
+          "b_as_a_rate": 0.01990049751243781
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.48,
+          "acc_b": 0.6696629213483146,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.5410628019323671,
+          "acc_b": 0.5459459459459459,
+          "a_as_b_count": 6,
+          "a_as_b_rate": 0.028985507246376812,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "ood_snr_m5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.6217616580310881,
+          "acc_b": 0.6691358024691358,
+          "a_as_b_count": 43,
+          "a_as_b_rate": 0.22279792746113988,
+          "b_as_a_count": 17,
+          "b_as_a_rate": 0.04197530864197531
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.6271604938271605,
+          "acc_b": 0.5646766169154229,
+          "a_as_b_count": 17,
+          "a_as_b_rate": 0.04197530864197531,
+          "b_as_a_count": 38,
+          "b_as_a_rate": 0.0945273631840796
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.5707070707070707,
+          "acc_b": 0.6716417910447762,
+          "a_as_b_count": 62,
+          "a_as_b_rate": 0.15656565656565657,
+          "b_as_a_count": 17,
+          "b_as_a_rate": 0.04228855721393035
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.4275,
+          "acc_b": 0.5528089887640449,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0022471910112359553
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.4251207729468599,
+          "acc_b": 0.4648648648648649,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.00966183574879227,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      }
+    },
+    "whisper_tiny": {
+      "clean": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8756476683937824,
+          "acc_b": 0.9555555555555556,
+          "a_as_b_count": 16,
+          "a_as_b_rate": 0.08290155440414508,
+          "b_as_a_count": 14,
+          "b_as_a_rate": 0.0345679012345679
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.980246913580247,
+          "acc_b": 0.972636815920398,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0024875621890547263
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.9722222222222222,
+          "acc_b": 0.9751243781094527,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025252525252525255,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0024875621890547263
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.93,
+          "acc_b": 0.9887640449438202,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.9371980676328503,
+          "acc_b": 0.9513513513513514,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.014492753623188406,
+          "b_as_a_count": 2,
+          "b_as_a_rate": 0.010810810810810811
+        }
+      },
+      "indomain_snr_20db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8808290155440415,
+          "acc_b": 0.9160493827160494,
+          "a_as_b_count": 15,
+          "a_as_b_rate": 0.07772020725388601,
+          "b_as_a_count": 25,
+          "b_as_a_rate": 0.06172839506172839
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.9604938271604938,
+          "acc_b": 0.9577114427860697,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 3,
+          "b_as_a_rate": 0.007462686567164179
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.9494949494949495,
+          "acc_b": 0.9104477611940298,
+          "a_as_b_count": 4,
+          "a_as_b_rate": 0.010101010101010102,
+          "b_as_a_count": 3,
+          "b_as_a_rate": 0.007462686567164179
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.9375,
+          "acc_b": 0.9707865168539326,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0025,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0022471910112359553
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.9323671497584541,
+          "acc_b": 0.9459459459459459,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.014492753623188406,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "indomain_snr_10db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8652849740932642,
+          "acc_b": 0.8864197530864197,
+          "a_as_b_count": 16,
+          "a_as_b_rate": 0.08290155440414508,
+          "b_as_a_count": 33,
+          "b_as_a_rate": 0.08148148148148149
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.9308641975308642,
+          "acc_b": 0.9029850746268657,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.0049382716049382715,
+          "b_as_a_count": 9,
+          "b_as_a_rate": 0.022388059701492536
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.9141414141414141,
+          "acc_b": 0.8308457711442786,
+          "a_as_b_count": 9,
+          "a_as_b_rate": 0.022727272727272728,
+          "b_as_a_count": 4,
+          "b_as_a_rate": 0.009950248756218905
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.8925,
+          "acc_b": 0.9595505617977528,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 2,
+          "b_as_a_rate": 0.0044943820224719105
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.9130434782608695,
+          "acc_b": 0.9135135135135135,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.00966183574879227,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "indomain_snr_5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.7823834196891192,
+          "acc_b": 0.8617283950617284,
+          "a_as_b_count": 31,
+          "a_as_b_rate": 0.16062176165803108,
+          "b_as_a_count": 31,
+          "b_as_a_rate": 0.07654320987654321
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.8740740740740741,
+          "acc_b": 0.8208955223880597,
+          "a_as_b_count": 5,
+          "a_as_b_rate": 0.012345679012345678,
+          "b_as_a_count": 11,
+          "b_as_a_rate": 0.02736318407960199
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.8813131313131313,
+          "acc_b": 0.7835820895522388,
+          "a_as_b_count": 12,
+          "a_as_b_rate": 0.030303030303030304,
+          "b_as_a_count": 6,
+          "b_as_a_rate": 0.014925373134328358
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.8125,
+          "acc_b": 0.9213483146067416,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.005,
+          "b_as_a_count": 5,
+          "b_as_a_rate": 0.011235955056179775
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.8647342995169082,
+          "acc_b": 0.8540540540540541,
+          "a_as_b_count": 4,
+          "a_as_b_rate": 0.01932367149758454,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      },
+      "indomain_snr_0db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.6528497409326425,
+          "acc_b": 0.7777777777777778,
+          "a_as_b_count": 47,
+          "a_as_b_rate": 0.24352331606217617,
+          "b_as_a_count": 35,
+          "b_as_a_rate": 0.08641975308641975
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.7604938271604939,
+          "acc_b": 0.6940298507462687,
+          "a_as_b_count": 7,
+          "a_as_b_rate": 0.01728395061728395,
+          "b_as_a_count": 5,
+          "b_as_a_rate": 0.012437810945273632
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.8232323232323232,
+          "acc_b": 0.6691542288557214,
+          "a_as_b_count": 14,
+          "a_as_b_rate": 0.03535353535353535,
+          "b_as_a_count": 20,
+          "b_as_a_rate": 0.04975124378109453
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.735,
+          "acc_b": 0.8426966292134831,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.005,
+          "b_as_a_count": 14,
+          "b_as_a_rate": 0.03146067415730337
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.7294685990338164,
+          "acc_b": 0.7675675675675676,
+          "a_as_b_count": 7,
+          "a_as_b_rate": 0.033816425120772944,
+          "b_as_a_count": 2,
+          "b_as_a_rate": 0.010810810810810811
+        }
+      },
+      "indomain_snr_m5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.48704663212435234,
+          "acc_b": 0.6222222222222222,
+          "a_as_b_count": 68,
+          "a_as_b_rate": 0.35233160621761656,
+          "b_as_a_count": 33,
+          "b_as_a_rate": 0.08148148148148149
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.4888888888888889,
+          "acc_b": 0.46766169154228854,
+          "a_as_b_count": 24,
+          "a_as_b_rate": 0.05925925925925926,
+          "b_as_a_count": 3,
+          "b_as_a_rate": 0.007462686567164179
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.6893939393939394,
+          "acc_b": 0.527363184079602,
+          "a_as_b_count": 17,
+          "a_as_b_rate": 0.04292929292929293,
+          "b_as_a_count": 27,
+          "b_as_a_rate": 0.06716417910447761
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.6075,
+          "acc_b": 0.7056179775280899,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.005,
+          "b_as_a_count": 17,
+          "b_as_a_rate": 0.038202247191011236
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.5410628019323671,
+          "acc_b": 0.5783783783783784,
+          "a_as_b_count": 10,
+          "a_as_b_rate": 0.04830917874396135,
+          "b_as_a_count": 2,
+          "b_as_a_rate": 0.010810810810810811
+        }
+      },
+      "ood_snr_20db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8704663212435233,
+          "acc_b": 0.945679012345679,
+          "a_as_b_count": 17,
+          "a_as_b_rate": 0.08808290155440414,
+          "b_as_a_count": 17,
+          "b_as_a_rate": 0.04197530864197531
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.9728395061728395,
+          "acc_b": 0.9577114427860697,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.0024691358024691358,
+          "b_as_a_count": 3,
+          "b_as_a_rate": 0.007462686567164179
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.946969696969697,
+          "acc_b": 0.9626865671641791,
+          "a_as_b_count": 6,
+          "a_as_b_rate": 0.015151515151515152,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.0024875621890547263
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.9375,
+          "acc_b": 0.9865168539325843,
+          "a_as_b_count": 2,
+          "a_as_b_rate": 0.005,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.9420289855072463,
+          "acc_b": 0.9135135135135135,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.004830917874396135,
+          "b_as_a_count": 2,
+          "b_as_a_rate": 0.010810810810810811
+        }
+      },
+      "ood_snr_10db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8601036269430051,
+          "acc_b": 0.9481481481481482,
+          "a_as_b_count": 18,
+          "a_as_b_rate": 0.09326424870466321,
+          "b_as_a_count": 15,
+          "b_as_a_rate": 0.037037037037037035
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.9555555555555556,
+          "acc_b": 0.9378109452736318,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 4,
+          "b_as_a_rate": 0.009950248756218905
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.9166666666666666,
+          "acc_b": 0.9203980099502488,
+          "a_as_b_count": 15,
+          "a_as_b_rate": 0.03787878787878788,
+          "b_as_a_count": 3,
+          "b_as_a_rate": 0.007462686567164179
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.8975,
+          "acc_b": 0.9730337078651685,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.9227053140096618,
+          "acc_b": 0.8810810810810811,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.004830917874396135,
+          "b_as_a_count": 3,
+          "b_as_a_rate": 0.016216216216216217
+        }
+      },
+      "ood_snr_5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8393782383419689,
+          "acc_b": 0.928395061728395,
+          "a_as_b_count": 20,
+          "a_as_b_rate": 0.10362694300518134,
+          "b_as_a_count": 17,
+          "b_as_a_rate": 0.04197530864197531
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.9259259259259259,
+          "acc_b": 0.8955223880597015,
+          "a_as_b_count": 5,
+          "a_as_b_rate": 0.012345679012345678,
+          "b_as_a_count": 6,
+          "b_as_a_rate": 0.014925373134328358
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.8712121212121212,
+          "acc_b": 0.8731343283582089,
+          "a_as_b_count": 23,
+          "a_as_b_rate": 0.05808080808080808,
+          "b_as_a_count": 6,
+          "b_as_a_rate": 0.014925373134328358
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.8425,
+          "acc_b": 0.9640449438202248,
+          "a_as_b_count": 0,
+          "a_as_b_rate": 0.0,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.9130434782608695,
+          "acc_b": 0.8432432432432433,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.004830917874396135,
+          "b_as_a_count": 2,
+          "b_as_a_rate": 0.010810810810810811
+        }
+      },
+      "ood_snr_0db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.8290155440414507,
+          "acc_b": 0.8567901234567902,
+          "a_as_b_count": 20,
+          "a_as_b_rate": 0.10362694300518134,
+          "b_as_a_count": 27,
+          "b_as_a_rate": 0.06666666666666667
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.8444444444444444,
+          "acc_b": 0.818407960199005,
+          "a_as_b_count": 7,
+          "a_as_b_rate": 0.01728395061728395,
+          "b_as_a_count": 8,
+          "b_as_a_rate": 0.01990049751243781
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.7702020202020202,
+          "acc_b": 0.7985074626865671,
+          "a_as_b_count": 30,
+          "a_as_b_rate": 0.07575757575757576,
+          "b_as_a_count": 7,
+          "b_as_a_rate": 0.017412935323383085
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.755,
+          "acc_b": 0.9280898876404494,
+          "a_as_b_count": 3,
+          "a_as_b_rate": 0.0075,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.8357487922705314,
+          "acc_b": 0.7945945945945946,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.004830917874396135,
+          "b_as_a_count": 1,
+          "b_as_a_rate": 0.005405405405405406
+        }
+      },
+      "ood_snr_m5db": {
+        "tree_vs_three": {
+          "word_a": "tree",
+          "word_b": "three",
+          "support_a": 193,
+          "support_b": 405,
+          "acc_a": 0.7305699481865285,
+          "acc_b": 0.7234567901234568,
+          "a_as_b_count": 32,
+          "a_as_b_rate": 0.16580310880829016,
+          "b_as_a_count": 34,
+          "b_as_a_rate": 0.08395061728395062
+        },
+        "no_vs_go": {
+          "word_a": "no",
+          "word_b": "go",
+          "support_a": 405,
+          "support_b": 402,
+          "acc_a": 0.674074074074074,
+          "acc_b": 0.6492537313432836,
+          "a_as_b_count": 11,
+          "a_as_b_rate": 0.027160493827160494,
+          "b_as_a_count": 9,
+          "b_as_a_rate": 0.022388059701492536
+        },
+        "on_vs_off": {
+          "word_a": "on",
+          "word_b": "off",
+          "support_a": 396,
+          "support_b": 402,
+          "acc_a": 0.6186868686868687,
+          "acc_b": 0.6890547263681592,
+          "a_as_b_count": 47,
+          "a_as_b_rate": 0.11868686868686869,
+          "b_as_a_count": 9,
+          "b_as_a_rate": 0.022388059701492536
+        },
+        "four_vs_five": {
+          "word_a": "four",
+          "word_b": "five",
+          "support_a": 400,
+          "support_b": 445,
+          "acc_a": 0.61,
+          "acc_b": 0.8134831460674158,
+          "a_as_b_count": 4,
+          "a_as_b_rate": 0.01,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        },
+        "bed_vs_bird": {
+          "word_a": "bed",
+          "word_b": "bird",
+          "support_a": 207,
+          "support_b": 185,
+          "acc_a": 0.6763285024154589,
+          "acc_b": 0.6648648648648648,
+          "a_as_b_count": 1,
+          "a_as_b_rate": 0.004830917874396135,
+          "b_as_a_count": 0,
+          "b_as_a_rate": 0.0
+        }
+      }
     }
   },
   "anomalies": [
@@ -1862,6 +4007,24 @@
       "model": "mel_conformer",
       "title": "Log-Mel + Conformer (Model 2): tree -> three fricative asymmetry",
       "detail": "Clean tree->three=10.36%; 0 dB in-domain=15.03%.",
+      "qna_angle": "Tests whether 4-8 kHz burst cues survive wideband noise without confusing /t/ and /theta/."
+    },
+    {
+      "model": "sincnet_linear",
+      "title": "SincNet-Linear + Conformer (Ablation): tree -> three fricative asymmetry",
+      "detail": "Clean tree->three=8.81%; 0 dB in-domain=19.17%.",
+      "qna_angle": "Tests whether 4-8 kHz burst cues survive wideband noise without confusing /t/ and /theta/."
+    },
+    {
+      "model": "sincnet_mel",
+      "title": "SincNet-Mel + Conformer (Model 3): tree -> three fricative asymmetry",
+      "detail": "Clean tree->three=8.29%; 0 dB in-domain=23.32%.",
+      "qna_angle": "Tests whether 4-8 kHz burst cues survive wideband noise without confusing /t/ and /theta/."
+    },
+    {
+      "model": "whisper_tiny",
+      "title": "Whisper-tiny (Model 4): tree -> three fricative asymmetry",
+      "detail": "Clean tree->three=8.29%; 0 dB in-domain=24.35%.",
       "qna_angle": "Tests whether 4-8 kHz burst cues survive wideband noise without confusing /t/ and /theta/."
     },
     {
@@ -2106,8 +4269,8 @@
       "title": "Parity-Matched SincNet-Conformer & JSD Filter Drift",
       "phase": "phase1",
       "phase_label": "Phase 1 (Days 5\u20136) + Phase 2 Seeds",
-      "status": "planned",
-      "status_label": "Next / Planned",
+      "status": "done",
+      "status_label": "Completed",
       "headline": "Parity-matched SincNetFrontend (K=401, weight_decay=0 on cutoffs) + Linear-init ablation ready; est. ~4.9 hrs (100 ep FP16) on M5 Max MPS.",
       "controls": [
         {
@@ -2127,7 +4290,70 @@
           "value": "~4.9 hrs (100 ep FP16)"
         }
       ],
-      "models": [],
+      "models": [
+        {
+          "model_key": "sincnet_mel",
+          "display_name": "SincNet-Mel + Conformer (Model 3)",
+          "run_id": "sincnet_conformer_mel_s42_20261128_114758",
+          "run_dir": "runs/sincnet_conformer_mel_s42_20261128_114758",
+          "device": "mps",
+          "val_acc_pct": 93.42,
+          "clean_acc_pct": 92.31,
+          "clean_macro_f1": 0.9192,
+          "snr_acc_pct": {
+            "clean": 92.31,
+            "indomain_snr_20db": 87.92,
+            "indomain_snr_10db": 83.59,
+            "indomain_snr_5db": 79.97,
+            "indomain_snr_0db": 74.28,
+            "indomain_snr_m5db": 64.43,
+            "ood_snr_20db": 88.95,
+            "ood_snr_10db": 82.22,
+            "ood_snr_5db": 77.16,
+            "ood_snr_0db": 70.85,
+            "ood_snr_m5db": 61.05
+          },
+          "tree_to_three_clean_pct": 8.29,
+          "tree_to_three_0db_pct": 23.32,
+          "train_wall_sec": 19138.65,
+          "eval_wall_sec": 61.57,
+          "b1_median_ms": 2.82,
+          "b256_median_ms": 115.62,
+          "peak_rss_mib": 3693.7,
+          "mps_driver_mib": 9844.3
+        },
+        {
+          "model_key": "sincnet_linear",
+          "display_name": "SincNet-Linear + Conformer (Ablation)",
+          "run_id": "sincnet_conformer_linear_s42_20261129_043152",
+          "run_dir": "runs/sincnet_conformer_linear_s42_20261129_043152",
+          "device": "mps",
+          "val_acc_pct": 92.61,
+          "clean_acc_pct": 91.02,
+          "clean_macro_f1": 0.9052,
+          "snr_acc_pct": {
+            "clean": 91.02,
+            "indomain_snr_20db": 85.6,
+            "indomain_snr_10db": 80.34,
+            "indomain_snr_5db": 77.0,
+            "indomain_snr_0db": 71.71,
+            "indomain_snr_m5db": 61.74,
+            "ood_snr_20db": 84.57,
+            "ood_snr_10db": 73.61,
+            "ood_snr_5db": 66.83,
+            "ood_snr_0db": 59.58,
+            "ood_snr_m5db": 52.44
+          },
+          "tree_to_three_clean_pct": 8.81,
+          "tree_to_three_0db_pct": 19.17,
+          "train_wall_sec": 19292.64,
+          "eval_wall_sec": 63.7,
+          "b1_median_ms": 2.81,
+          "b256_median_ms": 116.25,
+          "peak_rss_mib": 3733.5,
+          "mps_driver_mib": 9844.3
+        }
+      ],
       "anomalies": [],
       "assets": [
         "configs/sincnet_conformer_mel.yaml",
@@ -2144,8 +4370,8 @@
       "title": "Whisper-tiny ASR Reference & Frozen Encoder Linear Head",
       "phase": "phase1",
       "phase_label": "Phase 1 (Days 7\u20138)",
-      "status": "planned",
-      "status_label": "Planned",
+      "status": "done",
+      "status_label": "Completed",
       "headline": "Evaluates pretrained Whisper-tiny zero-shot (strict & homophone-normalized) plus frozen first-50-frame linear classifier to quantify accuracy vs. 30 s encoder latency.",
       "controls": [
         {
@@ -2161,7 +4387,39 @@
           "value": "First 50 encoder frames (1.0 s speech slice)"
         }
       ],
-      "models": [],
+      "models": [
+        {
+          "model_key": "whisper_tiny",
+          "display_name": "Whisper-tiny (Model 4)",
+          "run_id": "whisper_tiny_s42_20261129_224136",
+          "run_dir": "runs/whisper_tiny_s42_20261129_224136",
+          "device": "unknown",
+          "val_acc_pct": null,
+          "clean_acc_pct": 97.08,
+          "clean_macro_f1": 0.9664,
+          "snr_acc_pct": {
+            "clean": 97.08,
+            "indomain_snr_20db": 95.61,
+            "indomain_snr_10db": 92.28,
+            "indomain_snr_5db": 88.13,
+            "indomain_snr_0db": 80.59,
+            "indomain_snr_m5db": 64.47,
+            "ood_snr_20db": 96.49,
+            "ood_snr_10db": 94.87,
+            "ood_snr_5db": 92.35,
+            "ood_snr_0db": 86.04,
+            "ood_snr_m5db": 73.07
+          },
+          "tree_to_three_clean_pct": 8.29,
+          "tree_to_three_0db_pct": 24.35,
+          "train_wall_sec": 0.0,
+          "eval_wall_sec": 0.0,
+          "b1_median_ms": null,
+          "b256_median_ms": null,
+          "peak_rss_mib": 0.0,
+          "mps_driver_mib": null
+        }
+      ],
       "anomalies": [],
       "assets": [
         "configs/whisper_tiny.yaml"
@@ -2209,11 +4467,11 @@
       "phase_num": 1,
       "title": "Phase 1: Build, Experiments & Live Demo (Nov 22 \u2013 Dec 3)",
       "description": "Targets the Thu Dec 3 Class Presentation + Live Demo.",
-      "done_count": 8,
-      "in_progress_count": 3,
-      "planned_count": 6,
+      "done_count": 13,
+      "in_progress_count": 1,
+      "planned_count": 3,
       "total_count": 17,
-      "pct": 47.1,
+      "pct": 76.5,
       "experiment_refs": [
         {
           "id": "exp0",
@@ -2233,12 +4491,12 @@
         {
           "id": "exp2",
           "code": "Exp 2",
-          "status": "planned"
+          "status": "done"
         },
         {
           "id": "exp3",
           "code": "Exp 3",
-          "status": "planned"
+          "status": "done"
         }
       ],
       "blocks": [
@@ -2296,12 +4554,12 @@
             {
               "id": "t8",
               "text": "Train Mel-initialized SincNet-Conformer (35-class Seed 1 + 12-class clean) AND 1 Linear-initialized SincNet ablation.",
-              "status": "planned"
+              "status": "done"
             },
             {
               "id": "t9",
               "text": "Plot learned vs. initial cutoff frequencies (f1, f2) and compute Jensen-Shannon Distance (JSD) filter shift.",
-              "status": "planned"
+              "status": "done"
             }
           ]
         },
@@ -2312,17 +4570,17 @@
             {
               "id": "t10",
               "text": "Run unified SNR evaluation harness (Clean, 20, 10, 5, 0, \u22125 dB on held-out GSC + unseen noise) across Models 1\u20133.",
-              "status": "in_progress"
+              "status": "done"
             },
             {
               "id": "t11",
               "text": "Evaluate Whisper-tiny zero-shot (strict & homophone-normalized) + extract first-50-frame frozen encoder embeddings and train linear head.",
-              "status": "planned"
+              "status": "done"
             },
             {
               "id": "t12",
               "text": "Benchmark per-clip millisecond latency across all 4 models and verify SNR + minimal-pair curves.",
-              "status": "in_progress"
+              "status": "done"
             }
           ]
         },
@@ -2393,7 +4651,7 @@
         {
           "id": "exp2",
           "code": "Exp 2",
-          "status": "planned"
+          "status": "done"
         },
         {
           "id": "exp4",
@@ -2895,19 +5153,21 @@
       "index": 3,
       "date": "2026-11-26",
       "title": "Knowledge Transfer Guardrails & Ad-Hoc HTML Report",
-      "commit_count": 3,
+      "commit_count": 5,
       "tag_counts": {
-        "DOC": 3,
+        "DOC": 5,
         "INFRA": 1,
-        "EVAL": 1
+        "EVAL": 1,
+        "TEST": 1
       },
       "experiment_ids": [
         "exp0"
       ],
       "highlights": [
-        "[INFRA][DOC] Add knowledge transfer guardrails and workspace skill",
         "[DOC] Add cognitive-science knowledge transfer playbook and mastery log",
-        "[DOC][EVAL] Add deterministic 3-tab HTML report generator script"
+        "[DOC][EVAL] Add deterministic 3-tab HTML report generator script",
+        "[DOC] Generate 3-tab ad-hoc progress report and link from index.html",
+        "[TEST][DOC] Add unit and DOM/JS tests for 3-tab report builder"
       ],
       "commits": [
         {
@@ -2937,6 +5197,123 @@
           "tags": [
             "DOC",
             "EVAL"
+          ]
+        },
+        {
+          "sha": "47e31a4",
+          "full_sha": "47e31a4cb07d837df358a8ec90947fa705aa21a3",
+          "date": "2026-11-26",
+          "subject": "[DOC] Generate 3-tab ad-hoc progress report and link from index.html",
+          "tags": [
+            "DOC"
+          ]
+        },
+        {
+          "sha": "16902bc",
+          "full_sha": "16902bc67fd6695f41c9d412740f2f8976ce981c",
+          "date": "2026-11-26",
+          "subject": "[TEST][DOC] Add unit and DOM/JS tests for 3-tab report builder",
+          "tags": [
+            "TEST",
+            "DOC"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "session-4",
+      "index": 4,
+      "date": "2026-11-28",
+      "title": "Engineering Sprint ([TEST] / [MODEL] / [EXP2] / [EXP3])",
+      "commit_count": 3,
+      "tag_counts": {
+        "TEST": 3,
+        "MODEL": 2,
+        "EXP2": 1,
+        "EXP3": 1,
+        "EVAL": 1,
+        "EXP4": 1
+      },
+      "experiment_ids": [
+        "exp2"
+      ],
+      "highlights": [
+        "[EXP2][MODEL][TEST] Enable SincNet AMP/SpecAugment parity and JSD logging",
+        "[EXP3][EVAL][TEST] Add layer-wise CCA/PWCCA and Word/Speaker probing pipeline",
+        "[EXP4][MODEL][TEST] Add Whisper-tiny zero-shot and 50-frame linear head"
+      ],
+      "commits": [
+        {
+          "sha": "e2b9d9d",
+          "full_sha": "e2b9d9d718d0b5ac7fb28f3d7158f264db7967ce",
+          "date": "2026-11-28",
+          "subject": "[EXP2][MODEL][TEST] Enable SincNet AMP/SpecAugment parity and JSD logging",
+          "tags": [
+            "EXP2",
+            "MODEL",
+            "TEST"
+          ]
+        },
+        {
+          "sha": "2f6d0c9",
+          "full_sha": "2f6d0c9a0d92cbf5d956ebed8e594f8a20841d85",
+          "date": "2026-11-28",
+          "subject": "[EXP3][EVAL][TEST] Add layer-wise CCA/PWCCA and Word/Speaker probing pipeline",
+          "tags": [
+            "EXP3",
+            "EVAL",
+            "TEST"
+          ]
+        },
+        {
+          "sha": "37feca3",
+          "full_sha": "37feca3fa4cfb88494b2e8acd301ca1a82f8d2f7",
+          "date": "2026-11-28",
+          "subject": "[EXP4][MODEL][TEST] Add Whisper-tiny zero-shot and 50-frame linear head",
+          "tags": [
+            "EXP4",
+            "MODEL",
+            "TEST"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "session-5",
+      "index": 5,
+      "date": "2026-11-29",
+      "title": "Engineering Sprint ([EXP4] / [FIX])",
+      "commit_count": 2,
+      "tag_counts": {
+        "EXP4": 2,
+        "FIX": 2
+      },
+      "experiment_ids": [
+        "exp0"
+      ],
+      "highlights": [
+        "[EXP4][FIX] Align Whisper runner with extract_noise_slice and eval harness",
+        "[EXP4][FIX] Multiply by INT16_SCALE instead of dividing in Whisper runner"
+      ],
+      "commits": [
+        {
+          "sha": "c4db596",
+          "full_sha": "c4db596ff6eb1689bfab8a27cfe464ab99dfb352",
+          "date": "2026-11-29",
+          "subject": "[EXP4][FIX] Align Whisper runner with extract_noise_slice and eval harness",
+          "tags": [
+            "EXP4",
+            "FIX"
+          ]
+        },
+        {
+          "sha": "4f2619b",
+          "full_sha": "4f2619bc68a45090e9df824e41505d18f2876f3d",
+          "date": "2026-11-29",
+          "subject": "[EXP4][FIX] Multiply by INT16_SCALE instead of dividing in Whisper runner",
+          "tags": [
+            "EXP4",
+            "FIX"
           ]
         }
       ]
