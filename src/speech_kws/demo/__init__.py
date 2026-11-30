@@ -2,6 +2,17 @@
 
 from __future__ import annotations
 
+from speech_kws.demo.four_model_engine import (
+    CURATED_DEMO_WORDS,
+    MODEL_DISPLAY_NAMES,
+    FourModelEngine,
+    FourModelInferenceResult,
+    ModelSlotResult,
+    center_crop_on_peak,
+    discover_four_model_checkpoints,
+    load_whisper_linear_predictor,
+    render_heatmap_rgb,
+)
 from speech_kws.demo.interfaces import (
     SNAKE_COMMANDS,
     AcousticFrontend,
@@ -54,6 +65,7 @@ from speech_kws.demo.snake import (
 
 __all__ = [
     "AcousticFrontend",
+    "CURATED_DEMO_WORDS",
     "CallableFrontendAdapter",
     "CheckpointInfo",
     "CommandGate",
@@ -71,10 +83,14 @@ __all__ = [
     "DeterministicCommandPredictor",
     "EnergyTemplateKeywordPredictor",
     "FeatureClassifier",
+    "FourModelEngine",
+    "FourModelInferenceResult",
     "GateDecision",
     "KWSAdapterPredictor",
+    "MODEL_DISPLAY_NAMES",
     "MockCommandPredictor",
     "MockFrontend",
+    "ModelSlotResult",
     "SNAKE_COMMANDS",
     "SnakeGame",
     "SnakeState",
@@ -85,13 +101,17 @@ __all__ = [
     "build_default_model_factories",
     "build_synthetic_command_bank",
     "build_synthetic_noise_bank",
+    "center_crop_on_peak",
     "compute_rms",
     "decode_wav_bytes",
     "discover_checkpoints",
+    "discover_four_model_checkpoints",
     "encode_wav_bytes",
     "load_conformer_from_checkpoint",
     "load_gmm_hmm_from_checkpoint",
+    "load_whisper_linear_predictor",
     "normalize_waveform",
+    "render_heatmap_rgb",
     "resolve_data_root",
     "resolve_runs_root",
     "softmax_probs",
